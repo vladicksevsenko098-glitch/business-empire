@@ -354,3 +354,8 @@ export const HISTORY_STEP_SEC = 30;
 export const CLOUD_URL = 'https://gmlqzdlbwnwrmpupbbev.supabase.co';
 export const CLOUD_KEY = 'sb_publishable_C_DGZqcN50YpugHnZGY6Jw__VBPE6Pg';
 export const CLOUD_AUTO_MS = 120000;
+
+// Реклама AdMob. Пока ID не заданы, приложение показывает ТОЛЬКО тестовые ролики Google (они безопасны и не приносят дохода).
+// Настоящие ID вы получаете в AdMob; их вписывают сюда и в переменную ADMOB_APP_ID сборки.
+export const ADMOB_REWARDED_ID = ''; // например 'ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY'
+export const ADMOB_TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917'; // официальный тестовый блок Google

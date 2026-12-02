@@ -1,0 +1,59 @@
+# Сборка Android-приложения (AAB для Google Play) в облаке GitHub. Запуск вручную: Actions → Android build → Run workflow.
+# Нужны секреты репозитория: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD (ключ подписи, который вы храните у себя).
+# Необязательная переменная репозитория ADMOB_APP_ID (настоящий ID приложения AdMob). Пока её нет, подставляется тестовый ID Google.
+name: Android build
+on:
+  workflow_dispatch:
+    inputs:
+      billing_live:
+        description: "Включить НАСТОЯЩИЕ платежи (true только после разрешения владельца и настройки сервера)"
+        type: boolean
+        default: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Тесты игры
+        run: node --test tests/*.test.js
+      - name: Сборка игры
+        run: |
+          if [ "${{ inputs.billing_live }}" = "true" ]; then sed -i "s/export const BILLING_MODE = 'test'/export const BILLING_MODE = 'live'/" src/billing.js; fi
+          grep -n "export const BILLING_MODE" src/billing.js
+          node tools/build.js
+      - name: Подготовка Android-проекта
+        working-directory: mobile
+        run: |
+          npm install --no-audit --no-fund
+          mkdir -p www
+          cp ../dist/index.html ../dist/manifest.webmanifest ../dist/icon-192.png ../dist/icon-512.png www/
+          npx cap add android
+          APP_ID="${{ vars.ADMOB_APP_ID }}"
+          if [ -z "$APP_ID" ]; then APP_ID="ca-app-pub-3940256099942544~3347511713"; fi
+          sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$APP_ID\"/>\n    </application>#" android/app/src/main/AndroidManifest.xml
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.6.2\"/" android/app/build.gradle
+          npx cap sync android
+      - name: Сборка AAB
+        working-directory: mobile/android
+        run: ./gradlew bundleRelease --no-daemon
+      - name: Подпись ключом владельца
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ks.keystore"
+          AAB=$(find mobile/android/app/build/outputs/bundle/release -name '*.aab' | head -1)
+          cp "$AAB" business-empire-release.aab
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 -keystore "$RUNNER_TEMP/ks.keystore" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" business-empire-release.aab "$KEY_ALIAS"
+          jarsigner -verify business-empire-release.aab | head -3
+          rm -f "$RUNNER_TEMP/ks.keystore"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: business-empire-aab
+          path: business-empire-release.aab

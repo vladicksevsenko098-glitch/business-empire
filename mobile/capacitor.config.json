@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.vladicksevsenko098_glitch.businessempire",
+  "appName": "Бизнес-империя",
+  "webDir": "www",
+  "backgroundColor": "#eef1f6",
+  "android": { "allowMixedContent": false }
+}

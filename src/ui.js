@@ -12,7 +12,7 @@ import * as TUT from './tutorial.js';
 import * as M from './market.js';
 import * as N from './news.js';
 import * as WM from './worldmap.js';
-import { createBilling } from './billing.js';
+import { createBilling, BILLING_MODE } from './billing.js';
 import { createAds } from './ads.js';
 import { createCloud, createClaudeCloud } from './cloud.js';
 
@@ -33,8 +33,19 @@ export function startApp() {
   setLang(S.lang);
   const auto = { acc: 0 };
   const sound = createSound(); sound.setEnabled(S.sound);
-  const billing = createBilling(), ads = createAds();
   let cloud = createCloud({ storage });
+  const natives = typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? window.Capacitor.Plugins : null;
+  const billing = createBilling(BILLING_MODE, undefined, undefined, { native: natives && natives.NativePurchases, verify: (tk, pid) => cloud.verifyPurchase(tk, pid) });
+  const ads = createAds();
+  // Повторная проверка покупок, которые оплачены, но не были подтверждены сервером (нет связи и т. п.)
+  async function retryPending() {
+    let q = []; try { q = JSON.parse(storage.getItem('be_pending') || '[]'); } catch (e) { q = []; }
+    if (!q.length || !cloud.signedIn || cloud.kind === 'claude') return;
+    const keep = [];
+    for (const it of q) { const v = await cloud.verifyPurchase(it.t, it.p); if (v.ok) { const x = G.grantPack(S, it.p, it.t); if (x.ok) toast(msgOf(x)); } else if (v.reason === 'network' || v.reason === 'auth') keep.push(it); }
+    try { storage.setItem('be_pending', JSON.stringify(keep)); } catch (e) { /* не критично */ }
+  }
+  setTimeout(retryPending, 4000);
   let cloudRev = 0, cloudBusy = false, cloudNote = '', cloudHold = false;
   try { cloudRev = Math.max(0, Math.floor(Number(storage.getItem('be_cloud_rev')) || 0)); } catch (e) { cloudRev = 0; }
   const setRev = (n) => { cloudRev = n; try { storage.setItem('be_cloud_rev', String(n)); } catch (e) { /* не критично */ } };
@@ -363,12 +374,13 @@ export function startApp() {
       r.querySelector('.buy').onclick = () => confirmPack(p); l3.appendChild(r);
     });
     function confirmPack(p) {
+      if (billing.mode === 'live' && !(cloud.signedIn && cloud.kind !== 'claude')) { toast(t('Для покупки войдите в аккаунт: Настройки → Облачное сохранение')); return; }
       const m = el('div', 'modal'), c = el('div', 'card', '<h2>' + t('Тестовая покупка') + '</h2><p>' + t('{n} алмазов за {p}. Это тест: деньги не списываются, оплата не подключена.', { n: p.dia, p: p.price }) + '</p>'), o = el('div', 'opts');
       const ok = el('button', 'buy ready', t('Подтвердить (тест)')), no = el('button', 'buy', t('Отмена')); ok.type = no.type = 'button';
       no.onclick = () => m.remove();
       ok.onclick = async () => {
         ok.disabled = no.disabled = true; const r = await billing.purchase(p.id); m.remove();
-        if (!r.ok) { toast(t('Платёж не подтверждён')); sound.play('error'); return; }
+        if (!r.ok) { if (r.token) { try { const q = JSON.parse(storage.getItem('be_pending') || '[]'); q.push({ t: r.token, p: r.packId }); storage.setItem('be_pending', JSON.stringify(q.slice(-20))); } catch (e) { /* не критично */ } toast(t('Оплата прошла, но сервер пока не подтвердил. Деньги не пропадут: проверка повторится при следующем открытии.')); } else toast(t('Платёж не подтверждён')); sound.play('error'); return; }
         const x = G.grantPack(S, p.id, r.receipt); if (x.ok && r.finish) await r.finish(); toast(msgOf(x)); sound.play(x.ok ? 'ok' : 'error'); tick(true);
       };
       o.appendChild(ok); o.appendChild(no); c.appendChild(o); m.appendChild(c); $('modalHost').appendChild(m);

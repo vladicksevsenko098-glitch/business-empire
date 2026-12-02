@@ -1,0 +1,13 @@
+{
+  "name": "business-empire-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Оболочка Capacitor для Android: игра + реклама AdMob + покупки Google Play",
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor-community/admob": "^6.0.0",
+    "@capgo/native-purchases": "^6.0.0"
+  }
+}

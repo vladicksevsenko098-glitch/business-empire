@@ -321,4 +321,6 @@ export const EN = {
   'Туристы довольны: доход ×2 на 4 минуты': 'Tourists are happy: income ×2 for 4 minutes',
   'Работать как обычно (доход ×1.3 на 4 мин)': 'Carry on as usual (income ×1.3 for 4 min)',
   'Приятный сезон': 'A pleasant season',
+  'Для покупки войдите в аккаунт: Настройки → Облачное сохранение': 'To buy, sign in first: Settings → Cloud save',
+  'Оплата прошла, но сервер пока не подтвердил. Деньги не пропадут: проверка повторится при следующем открытии.': 'Payment went through but the server has not confirmed it yet. Nothing is lost: the check will be retried the next time you open the game.',
 };

@@ -73,3 +73,16 @@ test('облако Claude: пустое, запись по ревизии, ко�
   assert.equal((await c.push('stale', 1)).reason, 'conflict'); assert.equal((await c.pull()).data, 'b');
   assert.equal((await c.push('x'.repeat(200000), 2)).reason, 'too_big');
 });
+
+test('облако: проверка покупки идёт на сервер с токеном входа, без входа не отправляется', async () => {
+  const sent = [];
+  const f = async (url, init) => { sent.push({ url, init }); const u = new URL(url);
+    if (u.pathname === '/auth/v1/token') return { status: 200, json: async () => ({ access_token: 'A1', refresh_token: 'R1', expires_in: 3600, user: { email: 'a@b.c' } }) };
+    return { status: 200, json: async () => ({ ok: true }) }; };
+  const c = createCloud({ fetch: f, storage: mem() });
+  assert.equal((await c.verifyPurchase('t'.repeat(30), 'dia50')).reason, 'auth');
+  await c.signIn('a@b.c', 'pw12345678');
+  const r = await c.verifyPurchase('t'.repeat(30), 'dia50'); assert.equal(r.ok, true);
+  const last = sent[sent.length - 1]; assert.ok(last.url.endsWith('/functions/v1/verify-purchase')); assert.equal(last.init.headers.Authorization, 'Bearer A1');
+  assert.deepEqual(JSON.parse(last.init.body), { purchaseToken: 't'.repeat(30), packId: 'dia50' });
+});

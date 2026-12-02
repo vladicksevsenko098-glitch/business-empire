@@ -82,7 +82,15 @@ export function createCloud(opts = {}) {
     if (!r.body.length) return { ok: false, reason: 'conflict' };
     return { ok: true, rev: r.body[0].rev };
   }
-  return { signUp, signIn, signOut, pull, push, get email() { return sess ? sess.email : ''; }, get signedIn() { return !!sess; } };
+  // Проверка покупки Google Play на сервере (Edge Function). Начисляет только сервер-подтверждённая покупка.
+  async function verifyPurchase(purchaseToken, packId) {
+    if (!(await ensure())) return { ok: false, reason: 'auth' };
+    const r = await call('/functions/v1/verify-purchase', { method: 'POST', body: JSON.stringify({ purchaseToken, packId }) });
+    if (r.net) return { ok: false, reason: 'network' };
+    if (r.status === 200 && r.body && r.body.ok === true) return { ok: true, already: !!r.body.already };
+    return { ok: false, reason: (r.body && r.body.reason) || 'rejected' };
+  }
+  return { signUp, signIn, signOut, pull, push, verifyPurchase, get email() { return sess ? sess.email : ''; }, get signedIn() { return !!sess; } };
 }
 
 // Второй вариант облака: встроенная база страницы claude.ai (db + user). Нужен, потому что страница игры внутри claude.ai
@@ -97,6 +105,7 @@ export function createClaudeCloud(db, userId) {
     async pull() {
       try { const d = await read(); return d ? { ok: true, data: d.data, rev: d.rev, at: d.at } : { ok: true, empty: true }; } catch (e) { return { ok: false, reason: 'server' }; }
     },
+    verifyPurchase: async () => ({ ok: false, reason: 'auth' }),
     async push(data, rev) {
       if (typeof data !== 'string' || data.length > 190000) return { ok: false, reason: 'too_big' };
       try {

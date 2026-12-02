@@ -22,6 +22,16 @@ export function createBilling(mode = BILLING_MODE, now = () => Date.now(), rnd =
       // Боевой режим: Digital Goods API внутри Android-приложения (TWA). Без серверной проверки он не работает намеренно.
       const w = env.win || (typeof window !== 'undefined' ? window : null);
       if (!env.verify) return { ok: false, reason: 'not_configured' };
+      // Android-приложение на Capacitor: плагин NativePurchases (Google Play Billing). Покупка расходуется сразу (isConsumable),
+      // поэтому токен нужно проверить на сервере; если сервер недоступен, токен возвращается в поле token для повторной проверки.
+      if (env.native) {
+        let tx; try { tx = await env.native.purchaseProduct({ productIdentifier: packId, productType: 'inapp', isConsumable: true }); } catch (e) { return { ok: false, reason: 'cancelled' }; }
+        const tk = tx && tx.purchaseToken;
+        if (typeof tk !== 'string' || tk.length < 20) return { ok: false, reason: 'no_token' };
+        let vv; try { vv = await env.verify(tk, packId); } catch (e) { vv = { ok: false }; }
+        if (!vv || vv.ok !== true) return { ok: false, reason: 'not_verified', token: tk, packId };
+        return { ok: true, receipt: tk, finish: async () => {} };
+      }
       if (!w || typeof w.getDigitalGoodsService !== 'function' || typeof w.PaymentRequest !== 'function') return { ok: false, reason: 'unavailable' };
       let svc, res;
       try {

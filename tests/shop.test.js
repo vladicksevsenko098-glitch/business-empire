@@ -111,3 +111,27 @@ test('билинг live: без сервера отказ, покупка про
   assert.equal(good.ok, true); assert.equal(good.receipt, tok); await good.finish(); assert.ok(calls.includes('consume:' + tok));
   const { BILLING_MODE } = await import('../src/billing.js'); assert.equal(BILLING_MODE, 'test');
 });
+
+test('реклама AdMob: награда только после просмотра, сбои не дают награды, по умолчанию тестовые блоки', async () => {
+  const { createAds } = await import('../src/ads.js');
+  const mk = (over = {}) => { const log = []; return { log, A: { initialize: async (o) => log.push('init:' + o.initializeForTesting), addListener: async (e, cb) => { log.push('listen:' + e); if (over.fire) setTimeout(cb, 0); return { remove: async () => log.push('removed') }; },
+    prepareRewardVideoAd: async (o) => { log.push('prep:' + o.adId + ':' + o.isTesting); if (over.failPrep) throw new Error('x'); }, showRewardVideoAd: async () => { await new Promise((r) => setTimeout(r, 5)); return over.item === undefined ? null : over.item; } } }; };
+  const a1 = mk({ item: { type: 'coin', amount: 1 } });
+  const r1 = await createAds('admob', undefined, { plugins: { AdMob: a1.A } }).showRewarded();
+  assert.equal(r1.ok, true); assert.ok(a1.log.includes('prep:ca-app-pub-3940256099942544/5224354917:true')); assert.ok(a1.log.includes('removed'));
+  const a2 = mk({}); assert.equal((await createAds('admob', undefined, { plugins: { AdMob: a2.A } }).showRewarded()).reason, 'not_rewarded');
+  const a3 = mk({ failPrep: true }); assert.equal((await createAds('admob', undefined, { plugins: { AdMob: a3.A } }).showRewarded()).reason, 'failed');
+  assert.equal((await createAds('admob', undefined, { plugins: {} }).showRewarded()).reason, 'unavailable');
+  assert.equal((await createAds('test', async () => {}, { plugins: null }).showRewarded()).ok, true);
+});
+
+test('билинг через плагин Android: токен проверяется сервером, при сбое сервера токен возвращается для повтора', async () => {
+  const tok = 'native-token-' + 'y'.repeat(30);
+  const native = { purchaseProduct: async (o) => { assert.equal(o.productType, 'inapp'); return { purchaseToken: tok }; } };
+  const ok = await createBilling('live', undefined, undefined, { native, verify: async (t, p) => ({ ok: t === tok && p === 'dia130' }) }).purchase('dia130');
+  assert.equal(ok.ok, true); assert.equal(ok.receipt, tok);
+  const down = await createBilling('live', undefined, undefined, { native, verify: async () => { throw new Error('offline'); } }).purchase('dia130');
+  assert.equal(down.ok, false); assert.equal(down.reason, 'not_verified'); assert.equal(down.token, tok); assert.equal(down.packId, 'dia130');
+  const cancel = await createBilling('live', undefined, undefined, { native: { purchaseProduct: async () => { throw new Error('user'); } }, verify: async () => ({ ok: true }) }).purchase('dia130');
+  assert.equal(cancel.reason, 'cancelled');
+});
