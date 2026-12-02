@@ -506,7 +506,12 @@ const CLOUD_URL = 'https://gmlqzdlbwnwrmpupbbev.supabase.co';
 const CLOUD_KEY = 'sb_publishable_C_DGZqcN50YpugHnZGY6Jw__VBPE6Pg';
 const CLOUD_AUTO_MS = 120000;
 
-return { SAVE_VERSION, SAVE_KEY, OFFLINE_CAP_SEC, OFFLINE_RATE, MAX_NUM, LATE_COST, VENTURES, REVEAL_AHEAD, INCOME_SCALE, MAINT_RATE, TAX_RATE, COST_GROWTH, MILESTONES, STAFF_MAX, STAFF_BONUS, STAFF_SALARY, UNMANAGED_RATE, MANAGER_COST_X, STAFF_COST_X, STAFF_COST_GROWTH, UPGRADES, HOME, CITIES, CITY_SPEC, CATS, CAT_NAMES, HQ_MIN, HQ_SEC, CITY_MULT, ACHIEVEMENTS, ACH_BONUS, EVENTS, SHOP, DIA_ITEMS, PACKS, SKINS, DIA_ACH, DIA_RANK, DIA_STREAK7, DIA_WEEKLY, DIA_AD, DIA_AD_PER_DAY, OFFLINE_EXTRA_SEC, MAX_RECEIPTS, BOOST_MS, PASS_MS, AD_MS, AD_COOLDOWN_MS, DAILY_MIN_GAP_MS, RIVAL_START, ACQ_MULT, INVESTOR_BONUS, IPO_DIVISOR, RANKS, RANK_BONUS, RANK_REWARD_SEC, RANK_REWARD_MIN, TASK_DEFS, DAILY_TASKS, WEEKLY_TASKS, TASK_MIN_EARN, DAILY_TASK_REWARD_SEC, WEEKLY_TASK_REWARD_SEC, TASK_REWARD_MIN, BRANCH_COST_X, BRANCH_GROWTH, BRANCH_MAX, BRANCH_INC, BRANCH_SPEC, PROPERTIES, PROP_GROWTH, PROP_MAX, RENT_YIELD, PROP_RANK, STOCKS, STOCK_STEP_SEC, STOCK_REVERT, STOCK_SHOCK_P, STOCK_MIN_X, STOCK_MAX_X, STOCK_SPREAD, STOCK_CAP_SEC, STOCK_CAP_MIN, STOCK_RANK, STOCK_HISTORY, DEP_RATE, DEP_MIN, DEP_CAP_SEC, LOAN_RATE, LOAN_FEE, LOAN_MIN, LOAN_CAP_SEC, LOAN_PENALTY, BANK_MAX_HOURS, HISTORY_POINTS, HISTORY_STEP_SEC, CLOUD_URL, CLOUD_KEY, CLOUD_AUTO_MS };
+// Реклама AdMob. Пока ID не заданы, приложение показывает ТОЛЬКО тестовые ролики Google (они безопасны и не приносят дохода).
+// Настоящие ID вы получаете в AdMob; их вписывают сюда и в переменную ADMOB_APP_ID сборки.
+const ADMOB_REWARDED_ID = ''; // например 'ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY'
+const ADMOB_TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917'; // официальный тестовый блок Google
+
+return { SAVE_VERSION, SAVE_KEY, OFFLINE_CAP_SEC, OFFLINE_RATE, MAX_NUM, LATE_COST, VENTURES, REVEAL_AHEAD, INCOME_SCALE, MAINT_RATE, TAX_RATE, COST_GROWTH, MILESTONES, STAFF_MAX, STAFF_BONUS, STAFF_SALARY, UNMANAGED_RATE, MANAGER_COST_X, STAFF_COST_X, STAFF_COST_GROWTH, UPGRADES, HOME, CITIES, CITY_SPEC, CATS, CAT_NAMES, HQ_MIN, HQ_SEC, CITY_MULT, ACHIEVEMENTS, ACH_BONUS, EVENTS, SHOP, DIA_ITEMS, PACKS, SKINS, DIA_ACH, DIA_RANK, DIA_STREAK7, DIA_WEEKLY, DIA_AD, DIA_AD_PER_DAY, OFFLINE_EXTRA_SEC, MAX_RECEIPTS, BOOST_MS, PASS_MS, AD_MS, AD_COOLDOWN_MS, DAILY_MIN_GAP_MS, RIVAL_START, ACQ_MULT, INVESTOR_BONUS, IPO_DIVISOR, RANKS, RANK_BONUS, RANK_REWARD_SEC, RANK_REWARD_MIN, TASK_DEFS, DAILY_TASKS, WEEKLY_TASKS, TASK_MIN_EARN, DAILY_TASK_REWARD_SEC, WEEKLY_TASK_REWARD_SEC, TASK_REWARD_MIN, BRANCH_COST_X, BRANCH_GROWTH, BRANCH_MAX, BRANCH_INC, BRANCH_SPEC, PROPERTIES, PROP_GROWTH, PROP_MAX, RENT_YIELD, PROP_RANK, STOCKS, STOCK_STEP_SEC, STOCK_REVERT, STOCK_SHOCK_P, STOCK_MIN_X, STOCK_MAX_X, STOCK_SPREAD, STOCK_CAP_SEC, STOCK_CAP_MIN, STOCK_RANK, STOCK_HISTORY, DEP_RATE, DEP_MIN, DEP_CAP_SEC, LOAN_RATE, LOAN_FEE, LOAN_MIN, LOAN_CAP_SEC, LOAN_PENALTY, BANK_MAX_HOURS, HISTORY_POINTS, HISTORY_STEP_SEC, CLOUD_URL, CLOUD_KEY, CLOUD_AUTO_MS, ADMOB_REWARDED_ID, ADMOB_TEST_REWARDED_ID };
 })();
 const M_format = (function () {
 // Форматирование больших чисел: K, M, B, T … Dc, дальше научная запись (1.23e45).
@@ -860,6 +865,8 @@ const EN = {
   'Туристы довольны: доход ×2 на 4 минуты': 'Tourists are happy: income ×2 for 4 minutes',
   'Работать как обычно (доход ×1.3 на 4 мин)': 'Carry on as usual (income ×1.3 for 4 min)',
   'Приятный сезон': 'A pleasant season',
+  'Для покупки войдите в аккаунт: Настройки → Облачное сохранение': 'To buy, sign in first: Settings → Cloud save',
+  'Оплата прошла, но сервер пока не подтвердил. Деньги не пропадут: проверка повторится при следующем открытии.': 'Payment went through but the server has not confirmed it yet. Nothing is lost: the check will be retried the next time you open the game.',
 };
 
 return { setLang, getLang, detectLang, t, EN };
@@ -1280,6 +1287,16 @@ function createBilling(mode = BILLING_MODE, now = () => Date.now(), rnd = Math.r
       // Боевой режим: Digital Goods API внутри Android-приложения (TWA). Без серверной проверки он не работает намеренно.
       const w = env.win || (typeof window !== 'undefined' ? window : null);
       if (!env.verify) return { ok: false, reason: 'not_configured' };
+      // Android-приложение на Capacitor: плагин NativePurchases (Google Play Billing). Покупка расходуется сразу (isConsumable),
+      // поэтому токен нужно проверить на сервере; если сервер недоступен, токен возвращается в поле token для повторной проверки.
+      if (env.native) {
+        let tx; try { tx = await env.native.purchaseProduct({ productIdentifier: packId, productType: 'inapp', isConsumable: true }); } catch (e) { return { ok: false, reason: 'cancelled' }; }
+        const tk = tx && tx.purchaseToken;
+        if (typeof tk !== 'string' || tk.length < 20) return { ok: false, reason: 'no_token' };
+        let vv; try { vv = await env.verify(tk, packId); } catch (e) { vv = { ok: false }; }
+        if (!vv || vv.ok !== true) return { ok: false, reason: 'not_verified', token: tk, packId };
+        return { ok: true, receipt: tk, finish: async () => {} };
+      }
       if (!w || typeof w.getDigitalGoodsService !== 'function' || typeof w.PaymentRequest !== 'function') return { ok: false, reason: 'unavailable' };
       let svc, res;
       try {
@@ -1299,15 +1316,34 @@ function createBilling(mode = BILLING_MODE, now = () => Date.now(), rnd = Math.r
 return { BILLING_MODE, createBilling };
 })();
 const M_ads = (function () {
-// Реклама за награду. Сейчас тестовая заглушка: «ролик» — пауза в 5 секунд. Принудительной рекламы в игре нет.
-// Для AdMob здесь будет вызов rewarded-ролика; награду выдаёт игра только после события «ролик досмотрен».
+// Реклама за награду. Принудительной рекламы в игре нет: ролик показывается только по кнопке игрока.
+// Режимы: 'test' — заглушка-пауза 5 секунд (сайт и claude.ai); 'admob' — настоящий AdMob внутри Android-приложения (Capacitor).
+// Награду выдаёт игра только если ролик досмотрен (событие Rewarded).
+const C = M_config;
+
 const AD_MODE = 'test';
-function createAds(mode = AD_MODE, wait = (ms) => new Promise((r) => setTimeout(r, ms))) {
+
+function nativePlugins() { return typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? window.Capacitor.Plugins : null; }
+
+function createAds(mode, wait = (ms) => new Promise((r) => setTimeout(r, ms)), env = {}) {
+  const plugins = env.plugins !== undefined ? env.plugins : nativePlugins();
+  const m = mode || (plugins && plugins.AdMob ? 'admob' : AD_MODE);
+  const testing = !C.ADMOB_REWARDED_ID; // пока нет настоящих ID, показываем только тестовые ролики
+  let inited = false;
   return {
-    mode,
+    mode: m, testing,
     async showRewarded() {
-      if (mode === 'test') { await wait(5000); return { ok: true, test: true }; }
-      return { ok: false, reason: 'not_configured' };
+      if (m === 'test') { await wait(5000); return { ok: true, test: true }; }
+      if (m !== 'admob') return { ok: false, reason: 'not_configured' };
+      const A = plugins && plugins.AdMob; if (!A) return { ok: false, reason: 'unavailable' };
+      let rewarded = false, h = null;
+      try {
+        if (!inited) { await A.initialize({ initializeForTesting: testing }); inited = true; }
+        h = await A.addListener('onRewardedVideoAdReward', () => { rewarded = true; });
+        await A.prepareRewardVideoAd({ adId: testing ? C.ADMOB_TEST_REWARDED_ID : C.ADMOB_REWARDED_ID, isTesting: testing });
+        const item = await A.showRewardVideoAd(); if (item) rewarded = true;
+      } catch (e) { return { ok: false, reason: 'failed' }; } finally { try { if (h && h.remove) await h.remove(); } catch (e) { /* не критично */ } }
+      return rewarded ? { ok: true, test: testing } : { ok: false, reason: 'not_rewarded' };
     },
   };
 }
@@ -1399,7 +1435,15 @@ function createCloud(opts = {}) {
     if (!r.body.length) return { ok: false, reason: 'conflict' };
     return { ok: true, rev: r.body[0].rev };
   }
-  return { signUp, signIn, signOut, pull, push, get email() { return sess ? sess.email : ''; }, get signedIn() { return !!sess; } };
+  // Проверка покупки Google Play на сервере (Edge Function). Начисляет только сервер-подтверждённая покупка.
+  async function verifyPurchase(purchaseToken, packId) {
+    if (!(await ensure())) return { ok: false, reason: 'auth' };
+    const r = await call('/functions/v1/verify-purchase', { method: 'POST', body: JSON.stringify({ purchaseToken, packId }) });
+    if (r.net) return { ok: false, reason: 'network' };
+    if (r.status === 200 && r.body && r.body.ok === true) return { ok: true, already: !!r.body.already };
+    return { ok: false, reason: (r.body && r.body.reason) || 'rejected' };
+  }
+  return { signUp, signIn, signOut, pull, push, verifyPurchase, get email() { return sess ? sess.email : ''; }, get signedIn() { return !!sess; } };
 }
 
 // Второй вариант облака: встроенная база страницы claude.ai (db + user). Нужен, потому что страница игры внутри claude.ai
@@ -1414,6 +1458,7 @@ function createClaudeCloud(db, userId) {
     async pull() {
       try { const d = await read(); return d ? { ok: true, data: d.data, rev: d.rev, at: d.at } : { ok: true, empty: true }; } catch (e) { return { ok: false, reason: 'server' }; }
     },
+    verifyPurchase: async () => ({ ok: false, reason: 'auth' }),
     async push(data, rev) {
       if (typeof data !== 'string' || data.length > 190000) return { ok: false, reason: 'too_big' };
       try {
@@ -1991,7 +2036,7 @@ const TUT = M_tutorial;
 const M = M_market;
 const N = M_news;
 const WM = M_worldmap;
-const { createBilling } = M_billing;
+const { createBilling, BILLING_MODE } = M_billing;
 const { createAds } = M_ads;
 const { createCloud, createClaudeCloud } = M_cloud;
 
@@ -2012,8 +2057,19 @@ function startApp() {
   setLang(S.lang);
   const auto = { acc: 0 };
   const sound = createSound(); sound.setEnabled(S.sound);
-  const billing = createBilling(), ads = createAds();
   let cloud = createCloud({ storage });
+  const natives = typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? window.Capacitor.Plugins : null;
+  const billing = createBilling(BILLING_MODE, undefined, undefined, { native: natives && natives.NativePurchases, verify: (tk, pid) => cloud.verifyPurchase(tk, pid) });
+  const ads = createAds();
+  // Повторная проверка покупок, которые оплачены, но не были подтверждены сервером (нет связи и т. п.)
+  async function retryPending() {
+    let q = []; try { q = JSON.parse(storage.getItem('be_pending') || '[]'); } catch (e) { q = []; }
+    if (!q.length || !cloud.signedIn || cloud.kind === 'claude') return;
+    const keep = [];
+    for (const it of q) { const v = await cloud.verifyPurchase(it.t, it.p); if (v.ok) { const x = G.grantPack(S, it.p, it.t); if (x.ok) toast(msgOf(x)); } else if (v.reason === 'network' || v.reason === 'auth') keep.push(it); }
+    try { storage.setItem('be_pending', JSON.stringify(keep)); } catch (e) { /* не критично */ }
+  }
+  setTimeout(retryPending, 4000);
   let cloudRev = 0, cloudBusy = false, cloudNote = '', cloudHold = false;
   try { cloudRev = Math.max(0, Math.floor(Number(storage.getItem('be_cloud_rev')) || 0)); } catch (e) { cloudRev = 0; }
   const setRev = (n) => { cloudRev = n; try { storage.setItem('be_cloud_rev', String(n)); } catch (e) { /* не критично */ } };
@@ -2342,12 +2398,13 @@ function startApp() {
       r.querySelector('.buy').onclick = () => confirmPack(p); l3.appendChild(r);
     });
     function confirmPack(p) {
+      if (billing.mode === 'live' && !(cloud.signedIn && cloud.kind !== 'claude')) { toast(t('Для покупки войдите в аккаунт: Настройки → Облачное сохранение')); return; }
       const m = el('div', 'modal'), c = el('div', 'card', '<h2>' + t('Тестовая покупка') + '</h2><p>' + t('{n} алмазов за {p}. Это тест: деньги не списываются, оплата не подключена.', { n: p.dia, p: p.price }) + '</p>'), o = el('div', 'opts');
       const ok = el('button', 'buy ready', t('Подтвердить (тест)')), no = el('button', 'buy', t('Отмена')); ok.type = no.type = 'button';
       no.onclick = () => m.remove();
       ok.onclick = async () => {
         ok.disabled = no.disabled = true; const r = await billing.purchase(p.id); m.remove();
-        if (!r.ok) { toast(t('Платёж не подтверждён')); sound.play('error'); return; }
+        if (!r.ok) { if (r.token) { try { const q = JSON.parse(storage.getItem('be_pending') || '[]'); q.push({ t: r.token, p: r.packId }); storage.setItem('be_pending', JSON.stringify(q.slice(-20))); } catch (e) { /* не критично */ } toast(t('Оплата прошла, но сервер пока не подтвердил. Деньги не пропадут: проверка повторится при следующем открытии.')); } else toast(t('Платёж не подтверждён')); sound.play('error'); return; }
         const x = G.grantPack(S, p.id, r.receipt); if (x.ok && r.finish) await r.finish(); toast(msgOf(x)); sound.play(x.ok ? 'ok' : 'error'); tick(true);
       };
       o.appendChild(ok); o.appendChild(no); c.appendChild(o); m.appendChild(c); $('modalHost').appendChild(m);
