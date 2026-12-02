@@ -17,7 +17,7 @@ import { createAds } from './ads.js';
 import { createCloud, createClaudeCloud } from './cloud.js';
 
 // Оплата и реклама идут через билинг и рекламный адаптер (src/billing.js, src/ads.js): пока тестовые.
-const VERSION = '1.6.1';
+const VERSION = '1.6.2';
 
 function makeStorage() {
   try { const s = window.localStorage; s.setItem('__t', '1'); s.removeItem('__t'); return s; } catch (e) {
@@ -369,7 +369,7 @@ export function startApp() {
       ok.onclick = async () => {
         ok.disabled = no.disabled = true; const r = await billing.purchase(p.id); m.remove();
         if (!r.ok) { toast(t('Платёж не подтверждён')); sound.play('error'); return; }
-        const x = G.grantPack(S, p.id, r.receipt); toast(msgOf(x)); sound.play(x.ok ? 'ok' : 'error'); tick(true);
+        const x = G.grantPack(S, p.id, r.receipt); if (x.ok && r.finish) await r.finish(); toast(msgOf(x)); sound.play(x.ok ? 'ok' : 'error'); tick(true);
       };
       o.appendChild(ok); o.appendChild(no); c.appendChild(o); m.appendChild(c); $('modalHost').appendChild(m);
     }

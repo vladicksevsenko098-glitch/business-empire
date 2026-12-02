@@ -1264,7 +1264,10 @@ const M_billing = (function () {
 const BILLING_MODE = 'test'; // 'test' | 'live' (live не работает, пока нет сервера)
 
 let counter = 0;
-function createBilling(mode = BILLING_MODE, now = () => Date.now(), rnd = Math.random) {
+const PLAY = 'https://play.google.com/billing';
+
+// env.win — окно браузера (для тестов подставляется заглушка), env.verify(token, packId) — серверная проверка покупки.
+function createBilling(mode = BILLING_MODE, now = () => Date.now(), rnd = Math.random, env = {}) {
   return {
     mode,
     // Возвращает { ok, receipt } или { ok:false, reason }
@@ -1273,7 +1276,22 @@ function createBilling(mode = BILLING_MODE, now = () => Date.now(), rnd = Math.r
         counter++;
         return { ok: true, test: true, receipt: 'TEST-' + now().toString(36) + '-' + counter + '-' + Math.floor(rnd() * 1e6).toString(36) };
       }
-      return { ok: false, reason: 'not_configured' }; // live без сервера не работает намеренно
+      if (mode !== 'live') return { ok: false, reason: 'not_configured' };
+      // Боевой режим: Digital Goods API внутри Android-приложения (TWA). Без серверной проверки он не работает намеренно.
+      const w = env.win || (typeof window !== 'undefined' ? window : null);
+      if (!env.verify) return { ok: false, reason: 'not_configured' };
+      if (!w || typeof w.getDigitalGoodsService !== 'function' || typeof w.PaymentRequest !== 'function') return { ok: false, reason: 'unavailable' };
+      let svc, res;
+      try {
+        svc = await w.getDigitalGoodsService(PLAY);
+        res = await new w.PaymentRequest([{ supportedMethods: PLAY, data: { sku: packId } }]).show();
+      } catch (e) { return { ok: false, reason: 'cancelled' }; }
+      const token = res && res.details && res.details.purchaseToken;
+      if (typeof token !== 'string' || token.length < 20) { try { await res.complete('fail'); } catch (e) { /* не критично */ } return { ok: false, reason: 'no_token' }; }
+      let v; try { v = await env.verify(token, packId); } catch (e) { v = { ok: false }; }
+      if (!v || v.ok !== true) { try { await res.complete('fail'); } catch (e) { /* не критично */ } return { ok: false, reason: 'not_verified' }; }
+      // finish() вызывают после начисления: подтверждаем и «потребляем» покупку, чтобы алмазы можно было купить снова
+      return { ok: true, receipt: token, finish: async () => { try { await svc.consume(token); await res.complete('success'); } catch (e) { /* Google вернёт покупку в течение 3 дней: повторная выдача невозможна, квитанция уже учтена */ } } };
     },
   };
 }
@@ -1978,7 +1996,7 @@ const { createAds } = M_ads;
 const { createCloud, createClaudeCloud } = M_cloud;
 
 // Оплата и реклама идут через билинг и рекламный адаптер (src/billing.js, src/ads.js): пока тестовые.
-const VERSION = '1.6.1';
+const VERSION = '1.6.2';
 
 function makeStorage() {
   try { const s = window.localStorage; s.setItem('__t', '1'); s.removeItem('__t'); return s; } catch (e) {
@@ -2330,7 +2348,7 @@ function startApp() {
       ok.onclick = async () => {
         ok.disabled = no.disabled = true; const r = await billing.purchase(p.id); m.remove();
         if (!r.ok) { toast(t('Платёж не подтверждён')); sound.play('error'); return; }
-        const x = G.grantPack(S, p.id, r.receipt); toast(msgOf(x)); sound.play(x.ok ? 'ok' : 'error'); tick(true);
+        const x = G.grantPack(S, p.id, r.receipt); if (x.ok && r.finish) await r.finish(); toast(msgOf(x)); sound.play(x.ok ? 'ok' : 'error'); tick(true);
       };
       o.appendChild(ok); o.appendChild(no); c.appendChild(o); m.appendChild(c); $('modalHost').appendChild(m);
     }

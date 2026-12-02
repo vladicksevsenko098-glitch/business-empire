@@ -93,3 +93,21 @@ test('резервная копия: экспорт и импорт возвра
   assert.equal(importCode('мусор', T0).ok, false); assert.equal(importCode('', T0).ok, false);
   const forged = JSON.parse(exportCode(S)); forged.data = forged.data.replace('12345', '99999999'); assert.equal(importCode(JSON.stringify(forged), T0).ok, false);
 });
+
+test('билинг live: без сервера отказ, покупка проходит только после серверной проверки', async () => {
+  const tok = 'play-token-' + 'x'.repeat(30);
+  const calls = [];
+  const mkWin = (token) => ({
+    getDigitalGoodsService: async () => ({ consume: async (t) => calls.push('consume:' + t) }),
+    PaymentRequest: function () { this.show = async () => ({ details: { purchaseToken: token }, complete: async (r) => calls.push('complete:' + r) }); },
+  });
+  assert.equal((await createBilling('live', undefined, undefined, { win: mkWin(tok) }).purchase('dia50')).reason, 'not_configured');
+  assert.equal((await createBilling('live', undefined, undefined, { win: {}, verify: async () => ({ ok: true }) }).purchase('dia50')).reason, 'unavailable');
+  const bad = await createBilling('live', undefined, undefined, { win: mkWin(tok), verify: async () => ({ ok: false }) }).purchase('dia50');
+  assert.equal(bad.reason, 'not_verified'); assert.ok(calls.includes('complete:fail')); assert.ok(!calls.some((c) => c.startsWith('consume')));
+  const short = await createBilling('live', undefined, undefined, { win: mkWin('x'), verify: async () => ({ ok: true }) }).purchase('dia50');
+  assert.equal(short.reason, 'no_token');
+  const good = await createBilling('live', undefined, undefined, { win: mkWin(tok), verify: async (t, p) => ({ ok: t === tok && p === 'dia50' }) }).purchase('dia50');
+  assert.equal(good.ok, true); assert.equal(good.receipt, tok); await good.finish(); assert.ok(calls.includes('consume:' + tok));
+  const { BILLING_MODE } = await import('../src/billing.js'); assert.equal(BILLING_MODE, 'test');
+});

@@ -6,7 +6,10 @@
 export const BILLING_MODE = 'test'; // 'test' | 'live' (live не работает, пока нет сервера)
 
 let counter = 0;
-export function createBilling(mode = BILLING_MODE, now = () => Date.now(), rnd = Math.random) {
+const PLAY = 'https://play.google.com/billing';
+
+// env.win — окно браузера (для тестов подставляется заглушка), env.verify(token, packId) — серверная проверка покупки.
+export function createBilling(mode = BILLING_MODE, now = () => Date.now(), rnd = Math.random, env = {}) {
   return {
     mode,
     // Возвращает { ok, receipt } или { ok:false, reason }
@@ -15,7 +18,22 @@ export function createBilling(mode = BILLING_MODE, now = () => Date.now(), rnd =
         counter++;
         return { ok: true, test: true, receipt: 'TEST-' + now().toString(36) + '-' + counter + '-' + Math.floor(rnd() * 1e6).toString(36) };
       }
-      return { ok: false, reason: 'not_configured' }; // live без сервера не работает намеренно
+      if (mode !== 'live') return { ok: false, reason: 'not_configured' };
+      // Боевой режим: Digital Goods API внутри Android-приложения (TWA). Без серверной проверки он не работает намеренно.
+      const w = env.win || (typeof window !== 'undefined' ? window : null);
+      if (!env.verify) return { ok: false, reason: 'not_configured' };
+      if (!w || typeof w.getDigitalGoodsService !== 'function' || typeof w.PaymentRequest !== 'function') return { ok: false, reason: 'unavailable' };
+      let svc, res;
+      try {
+        svc = await w.getDigitalGoodsService(PLAY);
+        res = await new w.PaymentRequest([{ supportedMethods: PLAY, data: { sku: packId } }]).show();
+      } catch (e) { return { ok: false, reason: 'cancelled' }; }
+      const token = res && res.details && res.details.purchaseToken;
+      if (typeof token !== 'string' || token.length < 20) { try { await res.complete('fail'); } catch (e) { /* не критично */ } return { ok: false, reason: 'no_token' }; }
+      let v; try { v = await env.verify(token, packId); } catch (e) { v = { ok: false }; }
+      if (!v || v.ok !== true) { try { await res.complete('fail'); } catch (e) { /* не критично */ } return { ok: false, reason: 'not_verified' }; }
+      // finish() вызывают после начисления: подтверждаем и «потребляем» покупку, чтобы алмазы можно было купить снова
+      return { ok: true, receipt: token, finish: async () => { try { await svc.consume(token); await res.complete('success'); } catch (e) { /* Google вернёт покупку в течение 3 дней: повторная выдача невозможна, квитанция уже учтена */ } } };
     },
   };
 }

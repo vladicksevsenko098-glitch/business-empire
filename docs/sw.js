@@ -1,6 +1,6 @@
 // Офлайн-режим: игра целиком лежит в одном файле, поэтому кэшируем его и отдаём, когда сети нет.
 // Версия кэша меняется при каждой сборке, старые кэши удаляются.
-const CACHE = 'be-1796228295383';
+const CACHE = 'be-1796237825094';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
