@@ -17,7 +17,7 @@ import { createAds } from './ads.js';
 import { createCloud, createClaudeCloud } from './cloud.js';
 
 // Оплата и реклама идут через билинг и рекламный адаптер (src/billing.js, src/ads.js): пока тестовые.
-const VERSION = '1.6.0';
+const VERSION = '1.6.1';
 
 function makeStorage() {
   try { const s = window.localStorage; s.setItem('__t', '1'); s.removeItem('__t'); return s; } catch (e) {

@@ -122,6 +122,8 @@ h2.sec{font:700 13px var(--display);margin:14px 0 8px;color:var(--muted)}
 .chip.open{color:var(--ink)}.chip.on{border-color:var(--accent);color:var(--accent)}
 .cpanel h2{display:flex;align-items:center;gap:8px}.cpanel h2.sec{font-size:13px;margin:14px 0 6px;color:var(--muted)}.cpanel .bo[hidden],.cpanel .bq[hidden]{display:none}
 .cpanel .blist{margin:8px 0 0}.cpanel .bnote{font-size:13px}
+#diaLine{display:flex;align-items:center;gap:4px}
+@media (max-width:380px){.tabs{padding-left:2px;padding-right:2px}.tabs button{font-size:9.5px;padding:6px 0;gap:1px}}
 </style></head><body>
 <div class="wrap">
   <div class="top">
@@ -1976,7 +1978,7 @@ const { createAds } = M_ads;
 const { createCloud, createClaudeCloud } = M_cloud;
 
 // Оплата и реклама идут через билинг и рекламный адаптер (src/billing.js, src/ads.js): пока тестовые.
-const VERSION = '1.6.0';
+const VERSION = '1.6.1';
 
 function makeStorage() {
   try { const s = window.localStorage; s.setItem('__t', '1'); s.removeItem('__t'); return s; } catch (e) {

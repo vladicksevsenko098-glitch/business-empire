@@ -119,3 +119,5 @@ h2.sec{font:700 13px var(--display);margin:14px 0 8px;color:var(--muted)}
 .chip.open{color:var(--ink)}.chip.on{border-color:var(--accent);color:var(--accent)}
 .cpanel h2{display:flex;align-items:center;gap:8px}.cpanel h2.sec{font-size:13px;margin:14px 0 6px;color:var(--muted)}.cpanel .bo[hidden],.cpanel .bq[hidden]{display:none}
 .cpanel .blist{margin:8px 0 0}.cpanel .bnote{font-size:13px}
+#diaLine{display:flex;align-items:center;gap:4px}
+@media (max-width:380px){.tabs{padding-left:2px;padding-right:2px}.tabs button{font-size:9.5px;padding:6px 0;gap:1px}}
