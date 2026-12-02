@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Бизнес-империя</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="ledger">
+      <button class="gear" id="gear" type="button" aria-label="Настройки"></button>
+      <div>
+        <div class="label" id="lblCash">Капитал</div>
+        <div class="cash" id="cash">0</div>
+        <div class="sub dia" id="diaLine"><span id="diaIc"></span> <b id="dia">0</b></div>
+        <div class="sub" id="lblRank">Звание: <b id="rank">Новичок</b></div>
+        <div class="sub">+<b id="ips">0</b> <span id="lblPerSec">/ сек</span> &nbsp;·&nbsp; <span id="lblMult">множитель</span> <b id="mult">×1</b></div>
+      </div>
+      <button class="work" id="work" type="button"><span id="workLbl">Работать</span><small id="clickv">+1</small></button>
+    </div>
+    <div class="ticker" id="ticker" aria-live="off"></div>
+  </div>
+  <main id="view"></main>
+</div>
+<div class="tut" id="tut" role="status" hidden></div>
+<nav class="tabs" role="tablist" id="tabs" aria-label="Разделы игры"></nav>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div id="modalHost"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

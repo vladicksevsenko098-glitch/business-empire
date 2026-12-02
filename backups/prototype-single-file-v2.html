@@ -1,0 +1,349 @@
+<title>Бизнес-империя</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: sticky ledger header (cash, income, work button), scrolling tab bar, one list per tab. Money-green on ink-navy; skins swap only the accent. */
+:root{--bg:#eef1f5;--surface:#fff;--ink:#12202e;--muted:#5b6b7c;--line:#d7dee6;--accent:#0f766e;--accent-ink:#fff;--gold:#b7791f;--gold-bg:#fbf1dc;--bad:#b42318;
+--display:'Unbounded','Trebuchet MS',system-ui,sans-serif;--body:'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d141b;--surface:#151f29;--ink:#e8eef4;--muted:#93a4b5;--line:#263543;--accent:#2dd4bf;--accent-ink:#06211e;--gold:#f5b94a;--gold-bg:#2a2112;--bad:#f97066;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d141b;--surface:#151f29;--ink:#e8eef4;--muted:#93a4b5;--line:#263543;--accent:#2dd4bf;--accent-ink:#06211e;--gold:#f5b94a;--gold-bg:#2a2112;--bad:#f97066;color-scheme:dark}
+:root[data-skin="sunset"]{--accent:#c2410c;--accent-ink:#fff}
+:root[data-skin="violet"]{--accent:#6d28d9;--accent-ink:#fff}
+:root[data-skin="forest"]{--accent:#3f6212;--accent-ink:#fff}
+@media (prefers-color-scheme:dark){
+:root[data-skin="sunset"]:not([data-theme="light"]){--accent:#fb923c;--accent-ink:#2a1005}
+:root[data-skin="violet"]:not([data-theme="light"]){--accent:#a78bfa;--accent-ink:#1a0b3d}
+:root[data-skin="forest"]:not([data-theme="light"]){--accent:#a3e635;--accent-ink:#172205}}
+:root[data-theme="dark"][data-skin="sunset"]{--accent:#fb923c;--accent-ink:#2a1005}
+:root[data-theme="dark"][data-skin="violet"]{--accent:#a78bfa;--accent-ink:#1a0b3d}
+:root[data-theme="dark"][data-skin="forest"]{--accent:#a3e635;--accent-ink:#172205}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--body);padding-block:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:720px;margin:0 auto;padding-block:12px 90px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px 10px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.ledger{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center}
+.label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.cash{font:700 clamp(24px,7vw,36px)/1.1 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:600}
+.sub b{color:var(--ink)}
+.work{background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:14px 18px;font-weight:800;min-width:112px;text-align:center;line-height:1.2;touch-action:manipulation;user-select:none}
+.work small{display:block;font-weight:600;opacity:.85;font-variant-numeric:tabular-nums}
+.work:active{transform:scale(.97)}
+.tabs{display:flex;gap:4px;margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;border:0;background:none;padding:9px 12px;border-radius:9px;font-weight:700;color:var(--muted);font-size:13px;white-space:nowrap;position:relative}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.tabs button.dot::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--gold)}
+.tools{display:flex;gap:6px;align-items:center;margin:12px 0 8px;color:var(--muted);font-weight:600;font-size:13px;flex-wrap:wrap}
+.seg{display:flex;gap:4px}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:5px 10px;font-weight:700;font-size:13px}
+.seg button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+h2.sec{font:700 13px var(--display);margin:14px 0 8px;color:var(--muted)}
+.row{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.row h3{margin:0;font:700 14px/1.25 var(--display)}
+.row p{margin:0;color:var(--muted);font-size:13px}
+.row .n{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:800}
+.buy{border:1px solid var(--accent);background:none;color:var(--accent);border-radius:10px;padding:9px 12px;font-weight:800;min-width:104px;font-variant-numeric:tabular-nums;text-align:center}
+.buy small{display:block;font-weight:600;color:var(--muted)}
+.buy:disabled{opacity:.45;cursor:not-allowed}
+.buy.ready{background:var(--accent);color:var(--accent-ink)}
+.buy.ready small{color:var(--accent-ink);opacity:.85}
+.mini{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.mini .buy{min-width:0;padding:6px 10px;font-size:12px;flex:1 1 140px}
+.bar{grid-column:1/-1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+.done{opacity:.6}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.panel h2{margin:0 0 6px;font:700 16px var(--display)}
+.panel p{margin:4px 0;color:var(--muted)}
+.panel b{color:var(--ink)}
+.cta{border:0;background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:11px 16px;font-weight:800;margin-top:6px}
+.cta:disabled{opacity:.45;cursor:not-allowed}
+.ghost{border:1px solid var(--line);background:none;border-radius:10px;padding:9px 14px;font-weight:700;color:var(--muted);margin-top:6px}
+.price{font:700 14px var(--display);color:var(--gold)}
+.note{background:var(--gold-bg);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;color:var(--ink);font-size:13px;margin-bottom:10px}
+.ok{color:var(--accent)!important;font-weight:700}
+.race{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums;margin:8px 0}
+.race .track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.race .track i{display:block;height:100%;width:0;background:var(--accent)}
+.race .track.r i{background:var(--bad)}
+.gold-cust{position:fixed;z-index:20;border:2px solid var(--gold);background:var(--gold-bg);color:var(--gold);border-radius:999px;padding:10px 14px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:pop .4s ease-out}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 14px;font-weight:700;max-width:min(92vw,520px);z-index:40;text-align:center}
+.float{position:fixed;pointer-events:none;font:800 14px var(--display);color:var(--accent);z-index:15;animation:rise .9s ease-out forwards}
+@keyframes rise{to{transform:translateY(-46px);opacity:0}}
+.modal{position:fixed;inset:0;z-index:30;background:rgba(5,10,16,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;max-width:440px;width:100%}
+.modal h2{margin:0 0 6px;font:700 17px var(--display)}
+.modal p{margin:0 0 12px;color:var(--muted)}
+.modal .opts{display:flex;flex-direction:column;gap:8px}
+.modal .opts .buy{text-align:left;padding:11px 14px;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.gold-cust,.float{animation:none}.float{display:none}}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div class="ledger">
+      <div>
+        <div class="label">Капитал</div>
+        <div class="cash" id="cash">0</div>
+        <div class="sub">+<b id="ips">0</b> / сек &nbsp;·&nbsp; множитель <b id="mult">×1</b></div>
+      </div>
+      <button class="work" id="work" type="button">Работать<small id="clickv">+1</small></button>
+    </div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+  </div>
+  <main id="view"></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div id="modalHost"></div>
+
+<script>
+(function(){
+/* ---- Настройки оплаты и рекламы ----
+   PAYMENTS_LIVE=false: магазин работает в демо-режиме, товары выдаются бесплатно.
+   Для реальных платежей вставьте ссылки оплаты (Stripe Payment Link, Ko-fi, Boosty) в PAY_LINKS.
+   Выдача товара после настоящей оплаты должна подтверждаться сервером, иначе её можно обойти.
+   Реклама за награду здесь имитируется таймером; настоящую рекламу подключают рекламной сетью в приложении. */
+var PAYMENTS_LIVE=false;
+var PAY_LINKS={};
+
+var V=[
+ {id:'cafe',n:'Ларёк с кофе',cost:15,inc:0.2},
+ {id:'shop',n:'Магазин у дома',cost:120,inc:1.5},
+ {id:'bake',n:'Кафе-пекарня',cost:1100,inc:9},
+ {id:'fact',n:'Мини-фабрика',cost:12000,inc:60},
+ {id:'it',n:'IT-студия',cost:130000,inc:400},
+ {id:'log',n:'Логистическая сеть',cost:1.4e6,inc:2600},
+ {id:'bank',n:'Частный банк',cost:2e7,inc:16000},
+ {id:'media',n:'Медиахолдинг',cost:3.3e8,inc:110000},
+ {id:'space',n:'Космический порт',cost:5.1e9,inc:750000}
+];
+var U=[
+ {id:'ad',n:'Реклама в городе',d:'Доход всех бизнесов ×1.5',cost:1000,t:'g',m:1.5},
+ {id:'acc',n:'Главный бухгалтер',d:'Доход всех бизнесов ×1.5',cost:2e4,t:'g',m:1.5},
+ {id:'crm',n:'CRM и аналитика',d:'Доход всех бизнесов ×2',cost:5e5,t:'g',m:2},
+ {id:'brand',n:'Узнаваемый бренд',d:'Доход всех бизнесов ×2',cost:1e7,t:'g',m:2},
+ {id:'ipo2',n:'Выход на новые рынки',d:'Доход всех бизнесов ×3',cost:5e8,t:'g',m:3},
+ {id:'c1',n:'Личные переговоры',d:'Сила кнопки «Работать» ×2',cost:200,t:'c',m:2},
+ {id:'c2',n:'Помощник руководителя',d:'Сила кнопки «Работать» ×3',cost:8000,t:'c',m:3},
+ {id:'c3',n:'Деловой круг',d:'Сила кнопки «Работать» ×5',cost:3e5,t:'c',m:5}
+];
+var CITIES=[
+ {id:'kra',n:'Краков',cost:5e4},{id:'ber',n:'Берлин',cost:2e6},{id:'lon',n:'Лондон',cost:1e8},{id:'dub',n:'Дубай',cost:5e9},{id:'tok',n:'Токио',cost:3e11}
+];
+var ACH=[
+ {id:'a1',n:'Первая тысяча',d:'Заработать 1 K за всё время',f:function(){return S.total>=1e3}},
+ {id:'a2',n:'Миллионер',d:'Заработать 1 M',f:function(){return S.total>=1e6}},
+ {id:'a3',n:'Миллиардер',d:'Заработать 1 B',f:function(){return S.total>=1e9}},
+ {id:'a4',n:'Триллионер',d:'Заработать 1 T',f:function(){return S.total>=1e12}},
+ {id:'a5',n:'Трудоголик',d:'Нажать «Работать» 500 раз',f:function(){return S.clicks>=500}},
+ {id:'a6',n:'Сетевик',d:'Купить 50 бизнесов всего',f:function(){return totalOwned()>=50}},
+ {id:'a7',n:'Разнообразие',d:'Иметь все 9 видов бизнеса',f:function(){return V.every(function(v){return(S.owned[v.id]||0)>0})}},
+ {id:'a8',n:'Команда мечты',d:'Максимальный персонал в одном бизнесе',f:function(){return V.some(function(v){return(S.staff[v.id]||0)>=5})}},
+ {id:'a9',n:'Путешественник',d:'Открыть 3 города',f:function(){return CITIES.filter(function(c){return S.cities[c.id]}).length>=3}},
+ {id:'a10',n:'Биржевик',d:'Провести первое IPO',f:function(){return S.ipos>=1}},
+ {id:'a11',n:'Поглощение',d:'Купить компанию соперника',f:function(){return S.acq>=1}}
+];
+var SKINS=[{id:'sunset',n:'Закат',price:'$0.99'},{id:'violet',n:'Фиолетовый офис',price:'$0.99'},{id:'forest',n:'Лесной офис',price:'$0.99'}];
+var EVENTS=[
+ {n:'Налоговая проверка',d:'К вам пришли с проверкой. Как поступите?',
+  a:['Заплатить штраф (−8% капитала)',function(){S.cash*=0.92;return 'Штраф оплачен'}],
+  b:['Оспорить (40% шанс потерять 20%)',function(){if(Math.random()<0.4){S.cash*=0.8;return 'Не вышло: −20% капитала'}return 'Проверка пройдена без потерь'}]},
+ {n:'Бум спроса',d:'В городе вспышка спроса на ваши товары.',
+  a:['Вложиться в рекламу (−5% капитала, доход ×2 на 3 мин)',function(){S.cash*=0.95;mkt(2,180);return 'Доход ×2 на 3 минуты'}],
+  b:['Не вкладываться (доход ×1.3 на 3 мин)',function(){mkt(1.3,180);return 'Доход ×1.3 на 3 минуты'}]},
+ {n:'Кризис на рынке',d:'Клиенты стали экономить.',
+  a:['Взять кредит (+5 мин дохода сразу, доход ×0.8 на 5 мин)',function(){add(Math.max(100,ips()*300));mkt(0.8,300);return 'Кредит получен'}],
+  b:['Переждать (доход ×0.7 на 2 мин)',function(){mkt(0.7,120);return 'Переживаем кризис'}]},
+ {n:'Предложение инвестора',d:'Инвестор хочет войти в долю.',
+  a:['Взять деньги (+4 мин дохода сразу)',function(){add(Math.max(100,ips()*240));return 'Инвестиции получены'}],
+  b:['Отказаться (доход ×1.15 на 5 мин)',function(){mkt(1.15,300);return 'Работаем самостоятельно'}]}
+];
+var SHOP=[
+ {id:'boost',n:'Деловой подъём',d:'Доход ×2 на 4 часа (суммируется)',price:'$1.99'},
+ {id:'perm',n:'VIP-статус',d:'Навсегда +50% к доходу, сохраняется после IPO',price:'$4.99'},
+ {id:'auto',n:'Автоменеджер',d:'Кнопка «Работать» нажимается сама, 2 раза в секунду',price:'$2.99'},
+ {id:'pass',n:'Бизнес-пропуск, 30 дней',d:'+25% к доходу и двойная ежедневная награда',price:'$4.99'}
+];
+var MS=[25,50,100,200,300],STAFF_MAX=5;
+var KEY='bizEmpireV2';
+var S;
+function fresh(){return{cash:0,run:0,total:0,owned:{},mgr:{},staff:{},ups:{},cities:{},ach:{},inv:0,ipos:0,boost:0,perm:false,auto:false,pass:0,skins:{},skin:'',
+ rival:2000,acq:0,mktUntil:0,mktMult:1,adUntil:0,adCool:0,lastDaily:'',streak:0,t:Date.now(),clicks:0}}
+function load(){try{var r=localStorage.getItem(KEY);if(!r)r=localStorage.getItem('bizEmpireV1');if(r){S=Object.assign(fresh(),JSON.parse(r));return}}catch(e){}S=fresh()}
+function save(){try{S.t=Date.now();localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+load();
+
+var SUF=['','K','M','B','T','Qa','Qi','Sx','Sp','Oc'];
+function fmt(n,d){if(!isFinite(n))return '∞';d=d||0;if(n<1000)return d?(Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toString():Math.floor(n).toString();
+ var i=0;while(n>=1000&&i<SUF.length-1){n/=1000;i++}return n.toFixed(2)+' '+SUF[i]}
+function ms(o){var k=0;for(var i=0;i<MS.length;i++)if(o>=MS[i])k++;return Math.pow(2,k)}
+function now(){return Date.now()}
+function achN(){return ACH.filter(function(a){return S.ach[a.id]}).length}
+function cityN(){return CITIES.filter(function(c){return S.cities[c.id]}).length}
+function totalOwned(){var n=0;V.forEach(function(v){n+=S.owned[v.id]||0});return n}
+function mkt(m,sec){S.mktMult=m;S.mktUntil=now()+sec*1000}
+function gmult(){var m=1;U.forEach(function(u){if(u.t==='g'&&S.ups[u.id])m*=u.m});m*=(1+S.inv*0.02);if(S.perm)m*=1.5;if(S.boost>now())m*=2;
+ if(S.pass>now())m*=1.25;m*=Math.pow(1.25,cityN());m*=(1+0.02*achN());m*=Math.pow(1.3,S.acq);if(S.adUntil>now())m*=2;if(S.mktUntil>now())m*=S.mktMult;return m}
+function vInc(v){var o=S.owned[v.id]||0,st=S.staff[v.id]||0;return v.inc*o*ms(o)*(S.mgr[v.id]?1:0.5)*(1+0.2*st)*(1-0.04*st)}
+function base(){var s=0;V.forEach(function(v){s+=vInc(v)});return s}
+function ips(){return base()*gmult()}
+function cmult(){var m=1;U.forEach(function(u){if(u.t==='c'&&S.ups[u.id])m*=u.m});return m}
+function clickv(){return(1*cmult()+ips()*0.03)}
+function cost(v,n){var o=S.owned[v.id]||0,r=1.15;return v.cost*Math.pow(r,o)*(Math.pow(r,n)-1)/(r-1)}
+function mgrCost(v){return v.cost*8}
+function staffCost(v){return v.cost*4*Math.pow(2.5,S.staff[v.id]||0)}
+var qty=1;
+function maxq(v){var n=0;while(n<500&&cost(v,n+1)<=S.cash)n++;return n}
+function today(d){d=d||new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+
+var $=function(i){return document.getElementById(i)};
+function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+function applySkin(){if(S.skin)document.documentElement.setAttribute('data-skin',S.skin);else document.documentElement.removeAttribute('data-skin')}
+function toast(msg){var t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){t.hidden=true},3400)}
+function floatText(x,y,txt){var f=el('div','float',txt);f.style.left=x+'px';f.style.top=y+'px';document.body.appendChild(f);setTimeout(function(){f.remove()},900)}
+function add(x){S.cash+=x;S.run+=x;S.total+=x}
+function sec(t){return el('h2','sec',t)}
+
+var TABS=[['biz','Бизнесы'],['up','Улучшения'],['city','Города'],['goal','Цели'],['ipo','IPO'],['shop','Магазин']],tab='biz',views={};
+var tabs=$('tabs');TABS.forEach(function(t){var b=el('button','',t[1]);b.type='button';b.setAttribute('role','tab');b.onclick=function(){setTab(t[0])};b.dataset.id=t[0];tabs.appendChild(b)});
+function setTab(t){tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}[].forEach.call(tabs.children,function(b){b.setAttribute('aria-selected',b.dataset.id===t)});
+ var m=$('view');m.innerHTML='';m.appendChild(views[t].root);views[t].upd&&views[t].upd()}
+
+/* ---- Бизнесы ---- */
+(function(){var root=el('div'),tools=el('div','tools','Покупка: '),seg=el('div','seg');
+ [1,10,100,'max'].forEach(function(q){var b=el('button','',q==='max'?'Макс':'×'+q);b.type='button';b.onclick=function(){qty=q;upd()};b.dataset.q=q;seg.appendChild(b)});
+ tools.appendChild(seg);tools.appendChild(el('span','','Без менеджера бизнес даёт 50% дохода'));root.appendChild(tools);var list=el('div','list');root.appendChild(list);var rows=[];
+ V.forEach(function(v){var r=el('div','row','<div><h3>'+v.n+'</h3><p>Куплено: <span class="n o">0</span> · <span class="n i">0</span>/сек</p><p class="ms"></p></div><button class="buy b1" type="button"></button><div class="bar"><i></i></div><div class="mini"><button class="buy bm" type="button"></button><button class="buy bs" type="button"></button></div>');
+  r.querySelector('.b1').onclick=function(){var n=qty==='max'?maxq(v):qty;if(n<1)return;var c=cost(v,n);if(S.cash<c)return;S.cash-=c;S.owned[v.id]=(S.owned[v.id]||0)+n;tick(true)};
+  r.querySelector('.bm').onclick=function(){var c=mgrCost(v);if(S.mgr[v.id]||S.cash<c||!(S.owned[v.id]>0))return;S.cash-=c;S.mgr[v.id]=1;toast('Менеджер нанят: '+v.n);tick(true)};
+  r.querySelector('.bs').onclick=function(){var l=S.staff[v.id]||0,c=staffCost(v);if(l>=STAFF_MAX||S.cash<c||!(S.owned[v.id]>0))return;S.cash-=c;S.staff[v.id]=l+1;tick(true)};
+  list.appendChild(r);rows.push([v,r])});
+ function upd(){[].forEach.call(seg.children,function(b){b.setAttribute('aria-pressed',String(b.dataset.q)===String(qty))});var g=gmult();
+  rows.forEach(function(x){var v=x[0],r=x[1],o=S.owned[v.id]||0,n=qty==='max'?Math.max(1,maxq(v)):qty,c=cost(v,n),can=S.cash>=c;
+   r.querySelector('.o').textContent=o;r.querySelector('.i').textContent=fmt(vInc(v)*g,1);
+   var nx=MS.filter(function(m){return m>o})[0];r.querySelector('.ms').textContent=nx?'До ×2 дохода: ещё '+(nx-o):'Все бонусы получены';
+   var prev=MS.filter(function(m){return m<=o}).pop()||0;r.querySelector('.bar i').style.width=nx?((o-prev)/(nx-prev)*100)+'%':'100%';
+   var b=r.querySelector('.b1');b.innerHTML='Купить ×'+n+'<small>'+fmt(c)+'</small>';b.disabled=!can;b.className='buy b1'+(can?' ready':'');
+   var bm=r.querySelector('.bm'),mc=mgrCost(v);if(S.mgr[v.id]){bm.textContent='Менеджер нанят';bm.disabled=true;bm.className='buy bm'}else{bm.innerHTML='Нанять менеджера · '+fmt(mc);bm.disabled=!(o>0&&S.cash>=mc);bm.className='buy bm'+(!bm.disabled?' ready':'')}
+   var bs=r.querySelector('.bs'),l=S.staff[v.id]||0,sc=staffCost(v);if(l>=STAFF_MAX){bs.textContent='Персонал: максимум';bs.disabled=true;bs.className='buy bs'}else{bs.innerHTML='Персонал '+l+'/'+STAFF_MAX+' (+20%, −4% зарплаты) · '+fmt(sc);bs.disabled=!(o>0&&S.cash>=sc);bs.className='buy bs'+(!bs.disabled?' ready':'')}})}
+ views.biz={root:root,upd:upd}})();
+
+/* ---- Улучшения ---- */
+(function(){var root=el('div'),list=el('div','list');root.appendChild(list);var rows=[];
+ U.forEach(function(u){var r=el('div','row','<div><h3>'+u.n+'</h3><p>'+u.d+'</p></div><button class="buy" type="button"></button>');
+  r.querySelector('.buy').onclick=function(){if(S.ups[u.id]||S.cash<u.cost)return;S.cash-=u.cost;S.ups[u.id]=1;tick(true)};list.appendChild(r);rows.push([u,r])});
+ function upd(){rows.forEach(function(x){var u=x[0],r=x[1],b=r.querySelector('.buy'),had=S.ups[u.id];r.classList.toggle('done',!!had);
+  b.innerHTML=had?'Куплено':'Купить<small>'+fmt(u.cost)+'</small>';b.disabled=!!had||S.cash<u.cost;b.className='buy'+(!had&&S.cash>=u.cost?' ready':'')})}
+ views.up={root:root,upd:upd}})();
+
+/* ---- Города ---- */
+(function(){var root=el('div'),list=el('div','list');root.appendChild(el('div','note','Каждый новый город даёт ×1.25 к доходу всех бизнесов. Города сохраняются после IPO.'));root.appendChild(list);var rows=[];
+ CITIES.forEach(function(c){var r=el('div','row','<div><h3>Филиал: '+c.n+'</h3><p>Доход всех бизнесов ×1.25</p></div><button class="buy" type="button"></button>');
+  r.querySelector('.buy').onclick=function(){if(S.cities[c.id]||S.cash<c.cost)return;S.cash-=c.cost;S.cities[c.id]=1;toast('Открыт филиал: '+c.n);tick(true)};list.appendChild(r);rows.push([c,r])});
+ function upd(){rows.forEach(function(x){var c=x[0],r=x[1],b=r.querySelector('.buy'),had=S.cities[c.id];r.classList.toggle('done',!!had);
+  b.innerHTML=had?'Открыт':'Открыть<small>'+fmt(c.cost)+'</small>';b.disabled=!!had||S.cash<c.cost;b.className='buy'+(!had&&S.cash>=c.cost?' ready':'')})}
+ views.city={root:root,upd:upd}})();
+
+/* ---- Цели: ежедневная награда, соперник, достижения ---- */
+(function(){var root=el('div');
+ var dp=el('div','panel','<h2>Ежедневная награда</h2><p class="ds"></p>'),db=el('button','cta','Забрать');db.type='button';dp.appendChild(db);root.appendChild(dp);
+ function dailyAmount(){var st=Math.min(S.streak+1,7);return Math.max(500,ips()*600)*(1+0.2*(st-1))*(S.pass>now()?2:1)}
+ db.onclick=function(){var t=today();if(S.lastDaily===t)return;var y=today(new Date(Date.now()-864e5));S.streak=(S.lastDaily===y)?Math.min(S.streak+1,7):1;var a=Math.max(500,ips()*600)*(1+0.2*(S.streak-1))*(S.pass>now()?2:1);S.lastDaily=t;add(a);toast('Награда: +'+fmt(a));tick(true)};
+ var rp=el('div','panel','<h2>Соперник: Корпорация «Омега»</h2><p>Конкурент растёт вслед за вами. Поглотите его, и ваш доход вырастет ×1.3 навсегда.</p><div class="race"><span>Вы</span><div class="track"><i class="me"></i></div><b class="mv"></b><span>Омега</span><div class="track r"><i class="rv"></i></div><b class="ov"></b></div>'),rb=el('button','cta','Поглотить');rb.type='button';rp.appendChild(rb);root.appendChild(rp);
+ rb.onclick=function(){var c=S.rival;if(S.cash<c)return;S.cash-=c;S.acq++;S.rival=Math.max(c*20,5e4);toast('Омега поглощена! Доход ×1.3 навсегда');tick(true)};
+ root.appendChild(sec('Достижения (каждое +2% к доходу навсегда)'));var al=el('div','list');root.appendChild(al);var arows=[];
+ ACH.forEach(function(a){var r=el('div','row','<div><h3>'+a.n+'</h3><p>'+a.d+'</p></div><span class="n st"></span>');al.appendChild(r);arows.push([a,r])});
+ function upd(){var t=today(),can=S.lastDaily!==t,st=Math.min(S.streak+1,7);
+  dp.querySelector('.ds').innerHTML=can?'Серия дней: <b>'+S.streak+'</b>. Сегодня: <b>+'+fmt(dailyAmount())+'</b>'+(S.pass>now()?' (двойная с пропуском)':''):'Награда получена. Возвращайтесь завтра: серия <b>'+S.streak+'</b>';
+  db.disabled=!can;
+  var mx=Math.max(S.rival,S.run,1);rp.querySelector('.me').style.width=Math.min(100,S.run/mx*100)+'%';rp.querySelector('.rv').style.width=Math.min(100,S.rival/mx*100)+'%';
+  rp.querySelector('.mv').textContent=fmt(S.run);rp.querySelector('.ov').textContent=fmt(S.rival);rb.textContent='Поглотить за '+fmt(S.rival)+(S.acq?' (уже: '+S.acq+')':'');rb.disabled=S.cash<S.rival;
+  arows.forEach(function(x){var done=S.ach[x[0].id];x[1].classList.toggle('done',!done&&false);x[1].querySelector('.st').textContent=done?'Получено':'';x[1].querySelector('.st').className='n st'+(done?' ok':'')})}
+ views.goal={root:root,upd:upd,dot:function(){return S.lastDaily!==today()}}})();
+
+/* ---- IPO ---- */
+(function(){var root=el('div'),p=el('div','panel','<h2>Выход на биржу (IPO)</h2><p>Продайте компанию и начните заново с инвесторами. Каждый инвестор даёт +2% к доходу навсегда. Города, достижения, VIP, пропуск и скины сохраняются.</p><p>Инвесторов сейчас: <b id="inv">0</b> · IPO проведено: <b id="ipos">0</b></p><p>Заработано в этой компании: <b id="run">0</b></p><p>Вы получите инвесторов: <b id="gain">0</b> (первый нужен за 1 M)</p>');
+ var go=el('button','cta','Провести IPO');go.type='button';p.appendChild(go);root.appendChild(p);
+ var rs=el('div','panel','<h2>Сброс игры</h2><p>Удалит весь прогресс без возможности вернуть.</p>'),rb=el('button','ghost','Сбросить прогресс');rb.type='button';rs.appendChild(rb);root.appendChild(rs);
+ function gain(){return Math.floor(Math.sqrt(S.run/1e6))}
+ go.onclick=function(){var g=gain();if(g<1)return;S.inv+=g;S.ipos++;S.cash=0;S.run=0;S.owned={};S.mgr={};S.staff={};S.ups={};toast('IPO! Получено инвесторов: '+g);tick(true)};
+ var armed=0;rb.onclick=function(){if(!armed){armed=1;rb.textContent='Нажмите ещё раз для подтверждения';setTimeout(function(){armed=0;rb.textContent='Сбросить прогресс'},4000);return}
+  S=fresh();save();applySkin();armed=0;rb.textContent='Сбросить прогресс';toast('Прогресс сброшен');tick(true)};
+ function upd(){p.querySelector('#inv').textContent=S.inv;p.querySelector('#ipos').textContent=S.ipos;p.querySelector('#run').textContent=fmt(S.run);var g=gain();p.querySelector('#gain').textContent=g;go.disabled=g<1;go.textContent=g<1?'Нужно заработать 1 M':'Провести IPO (+'+g+')'}
+ views.ipo={root:root,upd:upd}})();
+
+/* ---- Магазин ---- */
+(function(){var root=el('div');
+ root.appendChild(el('div','note',PAYMENTS_LIVE?'Покупки поддерживают разработку игры. Спасибо!':'<b>Демо-режим.</b> Оплата пока не подключена, товары выдаются бесплатно, чтобы вы могли оценить магазин.'));
+ root.appendChild(sec('Бесплатно'));var l0=el('div','list');root.appendChild(l0);
+ var adRow=el('div','row','<div><h3>Реклама за награду <span class="price">демо</span></h3><p>Доход ×2 на 30 минут. Ролик имитируется таймером на 5 секунд.</p><p class="ads"></p></div><button class="buy" type="button"></button>');l0.appendChild(adRow);
+ var adBtn=adRow.querySelector('.buy'),adBusy=0;
+ adBtn.onclick=function(){if(adBusy||S.adCool>now())return;adBusy=5;var iv=setInterval(function(){adBusy--;if(adBusy<=0){clearInterval(iv);adBusy=0;S.adUntil=Math.max(S.adUntil,now())+30*60000;S.adCool=now()+5*60000;toast('Награда получена: доход ×2 на 30 минут')}upd()},1000);upd()};
+ root.appendChild(sec('Бонусы'));var l1=el('div','list');root.appendChild(l1);var rows=[];
+ SHOP.forEach(function(s){var r=el('div','row','<div><h3>'+s.n+'</h3><p>'+s.d+'</p><p class="st"></p></div><button class="buy" type="button"></button>');r.querySelector('.buy').onclick=function(){buy(s)};l1.appendChild(r);rows.push([s,r])});
+ root.appendChild(sec('Оформление офиса'));var l2=el('div','list');root.appendChild(l2);var srows=[];
+ var def=el('div','row','<div><h3>Классика</h3><p>Стандартные цвета</p></div><button class="buy" type="button">Выбрать</button>');def.querySelector('.buy').onclick=function(){S.skin='';applySkin();upd()};l2.appendChild(def);
+ SKINS.forEach(function(s){var r=el('div','row','<div><h3>'+s.n+'</h3><p>Другой акцентный цвет игры</p></div><button class="buy" type="button"></button>');r.querySelector('.buy').onclick=function(){
+   if(S.skins[s.id]){S.skin=s.id;applySkin();upd();return}if(PAYMENTS_LIVE){var u=PAY_LINKS[s.id];if(u)window.open(u,'_blank','noopener');else toast('Ссылка на оплату не настроена');return}
+   S.skins[s.id]=1;S.skin=s.id;applySkin();toast('Скин применён');upd()};l2.appendChild(r);srows.push([s,r])});
+ root.appendChild(sec('Поддержать автора'));var l3=el('div','list');root.appendChild(l3);
+ var cr=el('div','row','<div><h3>Угостить автора кофе</h3><p>Любая сумма. Спасибо, что играете!</p></div><button class="buy" type="button"><span class="price">любая</span><small>'+(PAYMENTS_LIVE?'оплатить':'демо')+'</small></button>');
+ cr.querySelector('.buy').onclick=function(){if(PAYMENTS_LIVE){var u=PAY_LINKS.coffee;if(u)window.open(u,'_blank','noopener');else toast('Ссылка на оплату не настроена')}else toast('Спасибо за поддержку!')};l3.appendChild(cr);
+ function buy(s){if(PAYMENTS_LIVE){var u=PAY_LINKS[s.id];if(u)window.open(u,'_blank','noopener');else toast('Ссылка на оплату не настроена');return}
+  if(s.id==='boost'){S.boost=Math.max(S.boost,now())+4*3600e3;toast('Деловой подъём активирован')}
+  else if(s.id==='perm'){S.perm=true;toast('VIP-статус активирован')}
+  else if(s.id==='auto'){S.auto=true;toast('Автоменеджер нанят')}
+  else if(s.id==='pass'){S.pass=Math.max(S.pass,now())+30*864e5;toast('Бизнес-пропуск активирован на 30 дней')}
+  upd();tick(true)}
+ function upd(){var cd=S.adCool>now();adRow.querySelector('.ads').textContent=S.adUntil>now()?'Активно: ещё '+Math.ceil((S.adUntil-now())/60000)+' мин':(cd?'Следующий ролик через '+Math.ceil((S.adCool-now())/60000)+' мин':'');
+  adBtn.disabled=!!adBusy||(cd&&!adBusy&&S.adUntil<=now()&&false)||S.adCool>now();adBtn.className='buy'+(!adBtn.disabled?' ready':'');adBtn.innerHTML=adBusy?'Ролик: '+adBusy+' с':'Смотреть';
+  rows.forEach(function(x){var s=x[0],r=x[1],b=r.querySelector('.buy'),st=r.querySelector('.st'),txt='',on=false,left;
+   if(s.id==='boost'&&S.boost>now()){var m=Math.ceil((S.boost-now())/60000);txt='Осталось: '+Math.floor(m/60)+' ч '+(m%60)+' мин';on=true}
+   if(s.id==='perm'&&S.perm){txt='Активно';on=true}if(s.id==='auto'&&S.auto){txt='Активно';on=true}
+   if(s.id==='pass'&&S.pass>now()){txt='Осталось дней: '+Math.ceil((S.pass-now())/864e5);on=true}
+   st.textContent=txt;st.className='st ok';var dis=on&&s.id!=='boost'&&s.id!=='pass';b.disabled=dis;b.className='buy';
+   b.innerHTML=dis?'Куплено':'<span class="price">'+s.price+'</span><small>'+(PAYMENTS_LIVE?'оплатить':'демо')+'</small>'});
+  def.querySelector('.buy').textContent=S.skin?'Выбрать':'Выбрано';def.querySelector('.buy').disabled=!S.skin;
+  srows.forEach(function(x){var s=x[0],b=x[1].querySelector('.buy'),own=S.skins[s.id];b.disabled=S.skin===s.id;b.className='buy';b.innerHTML=S.skin===s.id?'Выбрано':own?'Выбрать':'<span class="price">'+s.price+'</span><small>'+(PAYMENTS_LIVE?'оплатить':'демо')+'</small>'})}
+ views.shop={root:root,upd:upd}})();
+
+/* ---- Игровой цикл ---- */
+var last=now(),acc=0,autoAcc=0,rivalAcc=0;
+function checkAch(){ACH.forEach(function(a){if(!S.ach[a.id]&&a.f()){S.ach[a.id]=1;toast('Достижение: '+a.n+' (+2% к доходу)')}})}
+function tick(force){var t=now(),dt=Math.min((t-last)/1000,5);last=t;
+ if(!force){add(ips()*dt);if(S.auto){autoAcc+=dt;while(autoAcc>=0.5){autoAcc-=0.5;add(clickv())}}S.rival+=(Math.max(ips()*0.8,2))*dt*(S.rival>S.run*3?0.2:1)}
+ $('cash').textContent=fmt(S.cash);$('ips').textContent=fmt(ips(),1);var g=gmult();$('mult').textContent='×'+(g>=100?fmt(g):g.toFixed(2).replace(/\.?0+$/,''));$('clickv').textContent='+'+fmt(clickv(),1);
+ acc+=dt;if(force||acc>=0.25){acc=0;checkAch();views[tab].upd&&views[tab].upd();[].forEach.call(tabs.children,function(b){var v=views[b.dataset.id];b.classList.toggle('dot',!!(v&&v.dot&&v.dot()))})}}
+$('work').addEventListener('click',function(e){var v=clickv();add(v);S.clicks++;var r=this.getBoundingClientRect();floatText(e.clientX||r.left+r.width/2,(e.clientY||r.top)-10,'+'+fmt(v,1));tick(true)});
+
+/* золотой клиент */
+function schedule(){setTimeout(function(){if(document.hidden){schedule();return}var b=el('button','gold-cust','Крупный клиент!');b.type='button';
+  b.style.left=Math.round(16+Math.random()*(Math.max(10,innerWidth-190)))+'px';b.style.top=Math.round(150+Math.random()*(Math.max(10,innerHeight-300)))+'px';
+  var tm=setTimeout(function(){b.remove()},12000);b.onclick=function(){clearTimeout(tm);var bonus=Math.max(50,ips()*90);add(bonus);toast('Сделка закрыта: +'+fmt(bonus));b.remove();tick(true)};document.body.appendChild(b);schedule()},45000+Math.random()*45000)}
+schedule();
+
+/* события рынка с выбором */
+var evOpen=0;
+function showEvent(){if(evOpen||document.hidden||totalOwned()<3){return}evOpen=1;var e=EVENTS[Math.floor(Math.random()*EVENTS.length)];
+ var host=$('modalHost'),m=el('div','modal'),c=el('div','card','<h2>'+e.n+'</h2><p>'+e.d+'</p>'),o=el('div','opts');
+ function pick(opt){clearTimeout(auto);m.remove();evOpen=0;var msg=opt[1]();toast(msg);tick(true)}
+ [e.a,e.b].forEach(function(opt){var b=el('button','buy',opt[0]);b.type='button';b.onclick=function(){pick(opt)};o.appendChild(b)});
+ c.appendChild(o);m.appendChild(c);host.appendChild(m);var auto=setTimeout(function(){pick(e.b)},40000)}
+(function sched(){setTimeout(function(){showEvent();sched()},70000+Math.random()*60000)})();
+
+/* офлайн-доход */
+(function(){var away=Math.min((now()-S.t)/1000,8*3600);if(S.t&&away>60&&ips()>0){var e=ips()*away*0.5;add(e);setTimeout(function(){toast('Пока вас не было: +'+fmt(e))},600)}})();
+
+applySkin();
+setInterval(function(){tick()},100);setInterval(save,5000);
+document.addEventListener('visibilitychange',function(){if(document.hidden)save();else last=now()});
+window.addEventListener('pagehide',save);
+var h=(location.hash||'').slice(1);setTab(views[h]?h:'biz');tick(true);
+})();
+</script>
