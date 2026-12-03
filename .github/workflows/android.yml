@@ -42,7 +42,6 @@ jobs:
           echo "--- версии плагинов и библиотека платежей ---"
           npm ls --depth=0 || true
           grep -rn "billing" node_modules/@capgo/native-purchases/android/build.gradle || true
-          printf '\nconfigurations.all {\n    resolutionStrategy {\n        force "com.android.billingclient:billing:8.0.0"\n        force "com.android.billingclient:billing-ktx:8.0.0"\n    }\n}\n' >> android/app/build.gradle
           npx cap sync android
           grep -n "SdkVersion" android/variables.gradle
       - name: Сборка AAB
