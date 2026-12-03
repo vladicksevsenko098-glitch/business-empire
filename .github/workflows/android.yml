@@ -37,19 +37,12 @@ jobs:
           APP_ID="${{ vars.ADMOB_APP_ID }}"
           if [ -z "$APP_ID" ]; then APP_ID="ca-app-pub-3940256099942544~3347511713"; fi
           sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$APP_ID\"/>\n    </application>#" android/app/src/main/AndroidManifest.xml
-          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.6.2\"/" android/app/build.gradle
+          sed -i -E "s/versionCode( =)? 1\$/versionCode ${{ github.run_number }}/; s/versionName( =)? \"1.0\"/versionName \"1.6.2\"/" android/app/build.gradle
+          grep -nE "versionCode|versionName" android/app/build.gradle
           echo "--- версии плагинов и библиотека платежей ---"
           npm ls --depth=0 || true
           grep -rn "billing" node_modules/@capgo/native-purchases/android/build.gradle || true
-          cat >> android/app/build.gradle <<'EOG'
-
-configurations.all {
-    resolutionStrategy {
-        force 'com.android.billingclient:billing:8.0.0'
-        force 'com.android.billingclient:billing-ktx:8.0.0'
-    }
-}
-EOG
+          printf '\nconfigurations.all {\n    resolutionStrategy {\n        force "com.android.billingclient:billing:8.0.0"\n        force "com.android.billingclient:billing-ktx:8.0.0"\n    }\n}\n' >> android/app/build.gradle
           npx cap sync android
           grep -n "SdkVersion" android/variables.gradle
       - name: Сборка AAB
