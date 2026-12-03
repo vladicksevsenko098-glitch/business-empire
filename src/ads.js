@@ -10,7 +10,7 @@ function nativePlugins() { return typeof window !== 'undefined' && window.Capaci
 export function createAds(mode, wait = (ms) => new Promise((r) => setTimeout(r, ms)), env = {}) {
   const plugins = env.plugins !== undefined ? env.plugins : nativePlugins();
   const m = mode || (plugins && plugins.AdMob ? 'admob' : AD_MODE);
-  const testing = !C.ADMOB_REWARDED_ID; // пока нет настоящих ID, показываем только тестовые ролики
+  const testing = !C.ADMOB_REWARDED_ID || C.ADMOB_TEST_ADS; // тестовые объявления, пока нет ID или включён флаг ADMOB_TEST_ADS
   let inited = false;
   return {
     mode: m, testing,
@@ -22,7 +22,7 @@ export function createAds(mode, wait = (ms) => new Promise((r) => setTimeout(r, 
       try {
         if (!inited) { await A.initialize({ initializeForTesting: testing }); inited = true; }
         h = await A.addListener('onRewardedVideoAdReward', () => { rewarded = true; });
-        await A.prepareRewardVideoAd({ adId: testing ? C.ADMOB_TEST_REWARDED_ID : C.ADMOB_REWARDED_ID, isTesting: testing });
+        await A.prepareRewardVideoAd({ adId: C.ADMOB_REWARDED_ID || C.ADMOB_TEST_REWARDED_ID, isTesting: testing });
         const item = await A.showRewardVideoAd(); if (item) rewarded = true;
       } catch (e) { return { ok: false, reason: 'failed' }; } finally { try { if (h && h.remove) await h.remove(); } catch (e) { /* не критично */ } }
       return rewarded ? { ok: true, test: testing } : { ok: false, reason: 'not_rewarded' };

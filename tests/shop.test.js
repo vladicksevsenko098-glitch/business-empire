@@ -118,7 +118,7 @@ test('реклама AdMob: награда только после просмо�
     prepareRewardVideoAd: async (o) => { log.push('prep:' + o.adId + ':' + o.isTesting); if (over.failPrep) throw new Error('x'); }, showRewardVideoAd: async () => { await new Promise((r) => setTimeout(r, 5)); return over.item === undefined ? null : over.item; } } }; };
   const a1 = mk({ item: { type: 'coin', amount: 1 } });
   const r1 = await createAds('admob', undefined, { plugins: { AdMob: a1.A } }).showRewarded();
-  assert.equal(r1.ok, true); assert.ok(a1.log.includes('prep:ca-app-pub-3940256099942544/5224354917:true')); assert.ok(a1.log.includes('removed'));
+  assert.equal(r1.ok, true); assert.ok(a1.log.includes('prep:ca-app-pub-3817311170251286/9316900932:true')); assert.ok(a1.log.includes('removed'));
   const a2 = mk({}); assert.equal((await createAds('admob', undefined, { plugins: { AdMob: a2.A } }).showRewarded()).reason, 'not_rewarded');
   const a3 = mk({ failPrep: true }); assert.equal((await createAds('admob', undefined, { plugins: { AdMob: a3.A } }).showRewarded()).reason, 'failed');
   assert.equal((await createAds('admob', undefined, { plugins: {} }).showRewarded()).reason, 'unavailable');

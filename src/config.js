@@ -357,5 +357,7 @@ export const CLOUD_AUTO_MS = 120000;
 
 // Реклама AdMob. Пока ID не заданы, приложение показывает ТОЛЬКО тестовые ролики Google (они безопасны и не приносят дохода).
 // Настоящие ID вы получаете в AdMob; их вписывают сюда и в переменную ADMOB_APP_ID сборки.
-export const ADMOB_REWARDED_ID = ''; // например 'ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY'
+export const ADMOB_REWARDED_ID = 'ca-app-pub-3817311170251286/9316900932'; // рекламный блок «Вознаграждаемая» (AdMob)
+// Пока true, внутри настоящего блока показываются ТЕСТОВЫЕ объявления (безопасно для вашего аккаунта AdMob). Перед публичным выпуском поставить false.
+export const ADMOB_TEST_ADS = true;
 export const ADMOB_TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917'; // официальный тестовый блок Google

@@ -35,6 +35,7 @@ jobs:
           sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' android/variables.gradle
           grep -n minSdkVersion android/variables.gradle
           APP_ID="${{ vars.ADMOB_APP_ID }}"
+          if [ -z "$APP_ID" ]; then APP_ID="ca-app-pub-3817311170251286~9568182377"; fi
           if [ -z "$APP_ID" ]; then APP_ID="ca-app-pub-3940256099942544~3347511713"; fi
           sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$APP_ID\"/>\n    </application>#" android/app/src/main/AndroidManifest.xml
           sed -i -E "s/versionCode( =)? 1\$/versionCode ${{ github.run_number }}/; s/versionName( =)? \"1.0\"/versionName \"1.6.2\"/" android/app/build.gradle
