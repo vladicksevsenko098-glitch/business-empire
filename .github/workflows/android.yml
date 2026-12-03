@@ -15,9 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with: { node-version: 22 }
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+        with: { distribution: temurin, java-version: 21 }
       - name: Тесты игры
         run: node --test tests/*.test.js
       - name: Сборка игры
@@ -38,7 +38,20 @@ jobs:
           if [ -z "$APP_ID" ]; then APP_ID="ca-app-pub-3940256099942544~3347511713"; fi
           sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$APP_ID\"/>\n    </application>#" android/app/src/main/AndroidManifest.xml
           sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.6.2\"/" android/app/build.gradle
+          echo "--- версии плагинов и библиотека платежей ---"
+          npm ls --depth=0 || true
+          grep -rn "billing" node_modules/@capgo/native-purchases/android/build.gradle || true
+          cat >> android/app/build.gradle <<'EOG'
+
+configurations.all {
+    resolutionStrategy {
+        force 'com.android.billingclient:billing:8.0.0'
+        force 'com.android.billingclient:billing-ktx:8.0.0'
+    }
+}
+EOG
           npx cap sync android
+          grep -n "SdkVersion" android/variables.gradle
       - name: Сборка AAB
         working-directory: mobile/android
         run: ./gradlew bundleRelease --no-daemon
