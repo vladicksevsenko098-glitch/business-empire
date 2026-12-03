@@ -2,7 +2,7 @@
 // записывает токен (один токен = одна покупка) и только потом отвечает {ok:true}. Начисляет алмазы клиент, но только по этому ответу.
 // Секреты (хранятся в Supabase → Edge Functions → Secrets, в игру не попадают):
 //   GOOGLE_SA_KEY    — JSON-ключ сервисного аккаунта Google целиком
-//   ANDROID_PACKAGE  — io.github.vladicksevsenko098_glitch.businessempire
+//   ANDROID_PACKAGE  — io.github.vladicksevsenko098_glitch.twa
 // SUPABASE_URL, SUPABASE_ANON_KEY и SUPABASE_SERVICE_ROLE_KEY Supabase подставляет сам.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 

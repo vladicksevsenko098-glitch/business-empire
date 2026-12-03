@@ -1,7 +1,7 @@
 # Android-версия: реклама AdMob и покупки Google Play
 
 Сборка идёт в облаке GitHub (Actions → «Android build» → Run workflow). Приложение: оболочка Capacitor вокруг этой игры.
-Идентификатор приложения: `io.github.vladicksevsenko098_glitch.businessempire`.
+Идентификатор приложения: `io.github.vladicksevsenko098_glitch.twa`.
 
 ## Что нужно один раз (секреты репозитория: Settings → Secrets and variables → Actions)
 | Секрет | Откуда |
