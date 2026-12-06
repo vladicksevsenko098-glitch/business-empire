@@ -39,15 +39,15 @@ const RAW_VENTURES = [
   { id: 'galaxy', cat: 'finance', n: 'Межзвёздная торговля', cost: 1.2e25, inc: 3.4e16 },
 ];
 // Дорогие бизнесы дороже: множитель цены растёт с номером (см. LATE_COST), доход не меняется.
-export const LATE_COST = 1.65;
+export const LATE_COST = 1.8;
 export const VENTURES = RAW_VENTURES.map((v, i) => ({ ...v, cost: i < 6 ? v.cost : v.cost * Math.pow(LATE_COST, i - 5) }));
 export const REVEAL_AHEAD = 2; // сколько бизнесов впереди самого дорогого купленного показывается
-export const INCOME_SCALE = 0.45; // компенсирует расходы и налог, подобрано симулятором
+export const INCOME_SCALE = 0.30; // компенсирует расходы и налог, подобрано симулятором
 // Расходы
 export const MAINT_RATE = 0.05; // обслуживание: доля от валового дохода
 export const TAX_RATE = 0.12; // налог на прибыль
 
-export const COST_GROWTH = 1.2;
+export const COST_GROWTH = 1.23;
 export const MILESTONES = [25, 50, 100, 200, 300];
 export const STAFF_MAX = 5;
 export const STAFF_BONUS = 0.2;
