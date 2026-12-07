@@ -17,9 +17,9 @@ test('недвижимость: закрыта до звания, потом п�
   S.cash = 1e300; for (let i = 0; i < 20; i++) G.buyProperty(S, p.id); assert.equal(S.prop[p.id], C.PROP_MAX);
   assert.equal(G.buyProperty(S, 'nope').ok, false);
 });
-test('недвижимость: аренда идёт в доход без налога и растёт с множителем', () => {
+test('недвижимость: аренда идёт в доход без налога и растёт с множителем (в степени RENT_G_EXP)', () => {
   const S = fresh(T0); S.total = C.RANKS[C.PROP_RANK].at; S.rankIdx = C.PROP_RANK; S.prop.office = 2;
-  const rent = 2 * C.PROPERTIES.find((x) => x.id === 'office').cost * C.RENT_YIELD, g = E.gmult(S, T0);
+  const rent = 2 * C.PROPERTIES.find((x) => x.id === 'office').cost * C.RENT_YIELD, g = E.rentMult(S, T0);
   assert.ok(Math.abs(E.ips(S, T0) - rent * g) < 1e-9);
   const b = E.breakdown(S, T0); assert.ok(Math.abs(b.rent - rent * g) < 1e-9 && Math.abs(b.net - rent * g) < 1e-9);
   S.cities.kra = 1; assert.ok(E.ips(S, T0) > rent * g); // множитель города действует и на аренду

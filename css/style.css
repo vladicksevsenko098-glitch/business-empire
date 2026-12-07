@@ -121,3 +121,4 @@ h2.sec{font:700 13px var(--display);margin:14px 0 8px;color:var(--muted)}
 .cpanel .blist{margin:8px 0 0}.cpanel .bnote{font-size:13px}
 #diaLine{display:flex;align-items:center;gap:4px}
 @media (max-width:380px){.tabs{padding-left:2px;padding-right:2px}.tabs button{font-size:9.5px;padding:6px 0;gap:1px}}
+.sell.warn{color:var(--bad);font-weight:600}.row.prem{grid-template-columns:40px minmax(0,1fr)}.row.prem .b1{grid-column:1/-1}.row.prem .pcat{color:var(--gold);font-weight:700}.row.prem .pcond{font-size:.85em}.row.prem .pnx{font-size:.85em}
