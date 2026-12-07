@@ -169,7 +169,6 @@ export const EN = {
   'Студия': 'Studio Flat', 'Склад': 'Warehouse', 'Офисное здание': 'Office Building', 'Торговый центр': 'Shopping Mall', 'Бизнес-центр': 'Business Center', 'Курортный отель': 'Resort Hotel', 'Небоскрёб': 'Skyscraper', 'Частный остров': 'Private Island',
   'Домовладелец': 'Landlord', 'Купить первую недвижимость': 'Buy your first property', 'Арендный магнат': 'Rental Tycoon', 'Купить 25 объектов недвижимости': 'Buy 25 properties',
   'Недвижимость откроется со званием «{r}»': 'Real estate unlocks at rank "{r}"', 'Достигнут максимум этого вида недвижимости': 'Maximum of this property type reached', 'Недвижимость': 'Real estate', 'аренда': 'rent', 'Максимум': 'Max',
-  'Аренда не облагается налогом и растёт вместе с общим множителем дохода. Недвижимость продаётся при IPO вместе с компанией.': 'Rent is tax-free and grows with the total income multiplier. Properties are sold with the company at IPO.',
   'Недвижимость откроется со званием «{r}» ({n} заработано).': 'Real estate unlocks at rank "{r}" ({n} earned).', 'Аренда недвижимости': 'Property rent',
   // банк
   'Банковский клиент': 'Bank Client', 'Положить деньги на вклад': 'Put money into a deposit', 'Чистая кредитная история': 'Clean Credit History', 'Взять кредит и полностью погасить его': 'Take a loan and repay it in full',
@@ -323,4 +322,18 @@ export const EN = {
   'Приятный сезон': 'A pleasant season',
   'Для покупки войдите в аккаунт: Настройки → Облачное сохранение': 'To buy, sign in first: Settings → Cloud save',
   'Оплата прошла, но сервер пока не подтвердил. Деньги не пропадут: проверка повторится при следующем открытии.': 'Payment went through but the server has not confirmed it yet. Nothing is lost: the check will be retried the next time you open the game.',
+  // премиум-бизнесы
+  'Люксовый автосалон': 'Luxury Car Dealership', 'Сеть премиум-отелей': 'Premium Hotel Chain', 'Международный логистический центр': 'International Logistics Center', 'Деловой квартал Velnox': 'Velnox Business District',
+  'Премиум-бизнесы': 'Premium Businesses',
+  'Дорогие объекты за обычный капитал: без алмазов, рекламы и реальных платежей. Их доход не зависит от общих множителей и рекламы, он растёт от расширений и от открытых городов своей отрасли (×{m} за город). При IPO они продаются вместе с компанией.': 'Expensive assets bought with regular capital: no diamonds, ads or real payments. Their income does not depend on global multipliers or ads; it grows from expansions and from open cities of their industry (×{m} per city). In an IPO they are sold together with the company.',
+  'звание «{r}»': 'rank "{r}"', 'открытых городов: {n}': 'open cities: {n}', 'Условие открытия: {c}': 'Unlock condition: {c}', 'нет': 'none',
+  'звание «{r}» (сейчас «{c}»)': 'rank "{r}" (now "{c}")', 'ещё городов: {n} (открыто {k} из {m})': 'cities still needed: {n} ({k} of {m} open)', 'Не хватает: {x}': 'Missing: {x}',
+  'Откроется чистая прибыль: {i}/сек': 'Net profit once bought: {i}/sec', 'Окупаемость: около {h} ч начисляемого дохода': 'Payback: about {h} h of accrued income',
+  'Чистая прибыль: {i}/сек · уровень {l} из {m}': 'Net profit: {i}/sec · level {l} of {m}', 'Все расширения куплены': 'All expansions bought', 'Расширение {n} из {k}: прибыль +{d}/сек': 'Expansion {n} of {k}: profit +{d}/sec',
+  'Расширить': 'Expand',
+  'в том числе премиум-бизнесы (после расходов и налога)': 'of which premium businesses (after costs and tax)',
+  'Отмена': 'Cancel', 'Подтвердить IPO': 'Confirm IPO',
+  'В продажу входят: бизнесы и персонал, недвижимость, филиалы, акции, вклад и долг, а также премиум-бизнесы и все их расширения (сейчас объектов: {n}, расширений: {k}). Открытые города сохраняются.': 'Sold in the IPO: businesses and staff, property, branches, stocks, deposit and debt, as well as premium businesses and all their expansions (now: {n} assets, {k} expansions). Opened cities are kept.',
+  'Нужно звание «{r}»': 'Rank "{r}" required', 'Нужно открыть ещё городов: {n}': 'Cities still to open: {n}', 'Куплено: {n}': 'Bought: {n}', 'Расширение куплено: {n}': 'Expansion bought: {n}',
+  'Аренда не облагается налогом и растёт вместе с общим множителем дохода, но медленнее него (в степени 0.4). Недвижимость продаётся при IPO вместе с компанией.': 'Rent is tax-free and grows with the total income multiplier, but more slowly (to the power of 0.4). Property is sold in an IPO together with the company.',
 };

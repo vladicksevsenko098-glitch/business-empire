@@ -15,7 +15,7 @@ const RU = /[А-Яа-яЁё]/;
 function allKeys() {
   const keys = new Set();
   const walk = (o) => { if (typeof o === 'string') { if (RU.test(o)) keys.add(o); } else if (o && typeof o === 'object') Object.values(o).forEach(walk); };
-  for (const k of ['VENTURES', 'UPGRADES', 'CITIES', 'ACHIEVEMENTS', 'EVENTS', 'SHOP', 'SKINS', 'RANKS', 'TASK_DEFS', 'PROPERTIES', 'STOCKS']) walk(C[k]);
+  for (const k of ['VENTURES', 'UPGRADES', 'CITIES', 'ACHIEVEMENTS', 'EVENTS', 'SHOP', 'SKINS', 'RANKS', 'TASK_DEFS', 'PROPERTIES', 'STOCKS', 'PREMIUM']) walk(C[k]);
   TUT.STEPS.forEach((s) => keys.add(s.text));
   for (const f of ['ui.js', 'game.js', 'market.js', 'news.js']) {
     const src = fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');

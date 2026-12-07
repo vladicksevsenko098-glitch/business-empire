@@ -92,20 +92,57 @@ export function propCount(S) { return C.PROPERTIES.reduce((n, p) => n + (S.prop[
 export function propUnlocked(S) { return rankIndex(S) >= C.PROP_RANK; }
 export function propPrice(S, p, n) { const o = S.prop[p.id] || 0, r = C.PROP_GROWTH; return p.cost * Math.pow(r, o) * (Math.pow(r, n) - 1) / (r - 1); }
 export function propRentBase(S) { return C.PROPERTIES.reduce((s, p) => s + p.cost * C.RENT_YIELD * (S.prop[p.id] || 0), 0); }
+// Множитель аренды: общий множитель в степени RENT_G_EXP. Без этого аренда × полный множитель окупает недвижимость за минуты.
+export function rentMult(S, tn) { return Math.pow(Math.max(1, gmult(S, tn)), C.RENT_G_EXP); }
+// Премиум-бизнесы. Уровень: 0 — не куплен, 1 — куплен, 2..4 — куплены расширения 1..3.
+export function premiumLevel(S, id) { return Math.max(0, Math.min(1 + C.PREMIUM_EXPANSIONS.length, (S.pre && S.pre[id]) || 0)); }
+export function premiumMax() { return 1 + C.PREMIUM_EXPANSIONS.length; }
+// Что мешает купить: { rank: нужное звание или 0, cities: сколько городов не хватает }; пустой объект — всё условия выполнены
+export function premiumMissing(S, p) {
+  const m = {};
+  if (rankIndex(S) < p.rank) m.rank = p.rank;
+  const need = p.cities - cityCount(S);
+  if (need > 0) m.cities = need;
+  return m;
+}
+export function premiumUnlocked(S, p) { return Object.keys(premiumMissing(S, p)).length === 0; }
+// Цена следующего шага (покупка или расширение); null, если всё куплено
+export function premiumNextPrice(S, p) {
+  const lv = premiumLevel(S, p.id);
+  if (lv === 0) return p.price;
+  const x = C.PREMIUM_EXPANSIONS[lv - 1];
+  return x ? p.price * x.cost : null;
+}
+// Валовый доход в секунду на уровне lv (при lv=0 — 0). Базовый доход подобран так, чтобы чистая прибыль окупала цену за p.hours часов.
+export function premiumGrossAt(S, p, lv) {
+  if (!(lv >= 1)) return 0;
+  const base = p.price / (p.hours * 3600) / ((1 - C.MAINT_RATE) * (1 - C.TAX_RATE));
+  let k = 1; for (let i = 0; i < lv - 1; i++) k += C.PREMIUM_EXPANSIONS[i].inc;
+  return base * k * specMult(S, p);
+}
+export function premiumNetAt(S, p, lv) { return premiumGrossAt(S, p, lv) * (1 - maintRate(S)) * (1 - taxRate(S)); }
+export function premiumNet(S, p) { return premiumNetAt(S, p, premiumLevel(S, p.id)); }
+export function premiumGross(S) { return C.PREMIUM.reduce((s, p) => s + premiumGrossAt(S, p, premiumLevel(S, p.id)), 0); }
+export function premiumNetTotal(S) { return C.PREMIUM.reduce((s, p) => s + premiumNet(S, p), 0); }
+export function premiumOwnedCount(S) { return C.PREMIUM.filter((p) => premiumLevel(S, p.id) >= 1).length; }
+export function premiumExpansionCount(S) { return C.PREMIUM.reduce((n, p) => n + Math.max(0, premiumLevel(S, p.id) - 1), 0); }
+
 export function baseIncome(S) { return C.VENTURES.reduce((s, v) => s + ventureIncome(S, v), 0) + branchNet(S); }
-export function ips(S, tn) { return Math.min((baseIncome(S) + propRentBase(S)) * gmult(S, tn), C.MAX_NUM); }
+export function ips(S, tn) { return Math.min(baseIncome(S) * gmult(S, tn) + propRentBase(S) * rentMult(S, tn) + premiumNetTotal(S), C.MAX_NUM); }
 
 // Разбивка для экрана «Финансы»: всё в секунду, с учётом общего множителя.
 export function breakdown(S, tn) {
   const g = gmult(S, tn);
   let gross = 0, salaries = 0;
   for (const v of C.VENTURES) { gross += ventureGross(S, v); salaries += ventureSalary(S, v); }
-  gross = (gross + branchGross(S)) * g; salaries *= g;
+  const prem = premiumGross(S); // премиум-бизнесы: без общего множителя
+  gross = (gross + branchGross(S)) * g + prem; salaries *= g;
   const maint = gross * maintRate(S);
   const profit = Math.max(0, gross - salaries - maint);
   const tax = profit * taxRate(S);
-  const rent = propRentBase(S) * g;
-  return { gross, salaries, maint, profit, tax, rent, net: profit - tax + rent, mult: g };
+  const rent = propRentBase(S) * rentMult(S, tn);
+  const premNet = premiumNetTotal(S);
+  return { gross, salaries, maint, profit, tax, rent, prem, premNet, net: profit - tax + rent, mult: g };
 }
 
 export function clickMult(S) {

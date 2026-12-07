@@ -17,7 +17,7 @@ import { createAds } from './ads.js';
 import { createCloud, createClaudeCloud } from './cloud.js';
 
 // Оплата и реклама идут через билинг и рекламный адаптер (src/billing.js, src/ads.js): пока тестовые.
-const VERSION = '1.6.2';
+const VERSION = '1.7.0';
 
 function makeStorage() {
   try { const s = window.localStorage; s.setItem('__t', '1'); s.removeItem('__t'); return s; } catch (e) {
@@ -91,7 +91,45 @@ export function startApp() {
       list.appendChild(r); rows.push([v, r]);
     });
     const teaser = el('div', 'note'); root.appendChild(teaser);
+    /* Премиум-бизнесы */
+    root.appendChild(sec(t('Премиум-бизнесы')));
+    root.appendChild(el('div', 'note', t('Дорогие объекты за обычный капитал: без алмазов, рекламы и реальных платежей. Их доход не зависит от общих множителей и рекламы, он растёт от расширений и от открытых городов своей отрасли (×{m} за город). При IPO они продаются вместе с компанией.', { m: C.CITY_SPEC })));
+    const plist = el('div', 'list'); root.appendChild(plist); const prem = [];
+    C.PREMIUM.forEach((p) => {
+      const r = el('div', 'row v prem', '<div class="ico">' + icon(p.icon, 26) + '</div><div><h3>' + t(p.n) + '</h3><p class="pcat">★ ' + t(C.CAT_NAMES[p.cat]) + ' ×' + C.CITY_SPEC + '</p><p class="pcond"></p><p class="pst"></p><p class="pnx"></p></div><button class="buy b1" type="button"></button>');
+      r._lv = 0; r._lock = 0;
+      r.querySelector('.b1').onclick = () => { // защита от двойного нажатия: короткая пауза после покупки и проверка уровня, который игрок видел на карточке
+        if (now() < r._lock) return;
+        const res = G.buyPremium(S, p.id, r._lv); if (res.ok) r._lock = now() + 800;
+        act(res, r);
+      };
+      plist.appendChild(r); prem.push([p, r]);
+    });
+    function updPremium() {
+      const rk = E.rankIndex(S);
+      prem.forEach(([p, r]) => {
+        const lv = E.premiumLevel(S, p.id), max = E.premiumMax(), miss = E.premiumMissing(S, p), next = E.premiumNextPrice(S, p), b = r.querySelector('.b1');
+        r._lv = lv;
+        const cond = []; if (p.rank) cond.push(t('звание «{r}»', { r: C.RANKS[p.rank].n })); if (p.cities) cond.push(t('открытых городов: {n}', { n: p.cities }));
+        r.querySelector('.pcond').textContent = t('Условие открытия: {c}', { c: cond.length ? cond.join(', ') : t('нет') });
+        const pst = r.querySelector('.pst'), pnx = r.querySelector('.pnx');
+        if (lv === 0) {
+          const lack = []; if (miss.rank) lack.push(t('звание «{r}» (сейчас «{c}»)', { r: C.RANKS[miss.rank].n, c: C.RANKS[rk].n })); if (miss.cities) lack.push(t('ещё городов: {n} (открыто {k} из {m})', { n: miss.cities, k: E.cityCount(S), m: p.cities }));
+          pst.textContent = lack.length ? t('Не хватает: {x}', { x: lack.join(', ') }) : t('Откроется чистая прибыль: {i}/сек', { i: fmt(E.premiumNetAt(S, p, 1), 2) });
+          pnx.textContent = t('Окупаемость: около {h} ч начисляемого дохода', { h: p.hours });
+        } else {
+          pst.textContent = t('Чистая прибыль: {i}/сек · уровень {l} из {m}', { i: fmt(E.premiumNet(S, p), 2), l: lv, m: max });
+          pnx.textContent = next === null ? t('Все расширения куплены') : t('Расширение {n} из {k}: прибыль +{d}/сек', { n: lv, k: max - 1, d: fmt(E.premiumNetAt(S, p, lv + 1) - E.premiumNet(S, p), 2) });
+        }
+        if (next === null) { b.textContent = t('Максимум'); b.disabled = true; b.className = 'buy b1'; }
+        else {
+          const can = (lv > 0 || E.premiumUnlocked(S, p)) && S.cash >= next;
+          b.innerHTML = (lv === 0 ? t('Купить') : t('Расширить')) + '<small>' + fmt(next) + '</small>'; b.disabled = !can; b.className = 'buy b1' + (can ? ' ready' : '');
+        }
+      });
+    }
     function upd() {
+      updPremium();
       const vis = E.visibleCount(S);
       teaser.textContent = vis < C.VENTURES.length ? t('Ещё бизнесов: {n}. Новые откроются, когда вы купите самые дорогие из доступных.', { n: C.VENTURES.length - vis }) : t('Все бизнесы открыты.');
       [].forEach.call(seg.children, (b) => b.setAttribute('aria-pressed', String(b.dataset.q) === String(qty)));
@@ -133,7 +171,8 @@ export function startApp() {
     function upd() {
       const b = E.breakdown(S, tn());
       p.querySelector('.fin').innerHTML = line(t('Валовый доход'), fmt(b.gross, 1)) + line(t('Зарплаты персонала'), '−' + fmt(b.salaries, 1), 'neg') + line(t('Обслуживание') + ' (' + Math.round(E.maintRate(S) * 100) + '%)', '−' + fmt(b.maint, 1), 'neg')
-        + line(t('Налог') + ' (' + Math.round(E.taxRate(S) * 100) + '%)', '−' + fmt(b.tax, 1), 'neg') + (b.rent > 0 ? line(t('Аренда недвижимости'), '+' + fmt(b.rent, 1)) : '') + line(t('Чистая прибыль'), fmt(b.net, 1), 'tot');
+        + line(t('Налог') + ' (' + Math.round(E.taxRate(S) * 100) + '%)', '−' + fmt(b.tax, 1), 'neg') + (b.rent > 0 ? line(t('Аренда недвижимости'), '+' + fmt(b.rent, 1)) : '') + line(t('Чистая прибыль'), fmt(b.net, 1), 'tot')
+        + (b.prem > 0 ? line(t('в том числе премиум-бизнесы (после расходов и налога)'), fmt(b.premNet, 1)) : '');
       p.querySelector('.note2').textContent = t('Расходы и налог снижаются улучшениями. Общий множитель:') + ' ' + fmtMult(b.mult);
       const tt = tn(), bkv = S.bank;
       bk.querySelector('.bkinfo').innerHTML = line(t('Вклад'), fmt(bkv.dep) + ' / ' + fmt(E.depositCap(S, tt))) + line(t('Долг'), fmt(bkv.debt), bkv.debt > 0 ? 'neg' : '') + line(t('Лимит кредита'), fmt(E.loanCap(S, tt)));
@@ -230,10 +269,10 @@ export function startApp() {
     const upd0 = upd;
     function updProp() {
       const un = E.propUnlocked(S), g = E.gmult(S, tn());
-      pnote.textContent = un ? t('Аренда не облагается налогом и растёт вместе с общим множителем дохода. Недвижимость продаётся при IPO вместе с компанией.') : t('Недвижимость откроется со званием «{r}» ({n} заработано).', { r: t(C.RANKS[C.PROP_RANK].n), n: fmt(C.RANKS[C.PROP_RANK].at) });
+      pnote.textContent = un ? t('Аренда не облагается налогом и растёт вместе с общим множителем дохода, но медленнее него (в степени 0.4). Недвижимость продаётся при IPO вместе с компанией.') : t('Недвижимость откроется со званием «{r}» ({n} заработано).', { r: t(C.RANKS[C.PROP_RANK].n), n: fmt(C.RANKS[C.PROP_RANK].at) });
       prows.forEach(([p, r]) => {
         const o = S.prop[p.id] || 0, c = E.propPrice(S, p, 1), maxed = o >= C.PROP_MAX, b = r.querySelector('.b1');
-        r.querySelector('.o').textContent = o; r.querySelector('.i').textContent = fmt(p.cost * C.RENT_YIELD * o * g, 1);
+        r.querySelector('.o').textContent = o; r.querySelector('.i').textContent = fmt(p.cost * C.RENT_YIELD * o * E.rentMult(S, tn()), 1);
         b.innerHTML = maxed ? t('Максимум') : t('Купить') + '<small>' + fmt(c) + '</small>'; b.disabled = !un || maxed || S.cash < c; b.className = 'buy b1' + (!b.disabled ? ' ready' : '');
       });
     }
@@ -295,8 +334,15 @@ export function startApp() {
   function buildIpo() {
     const root = el('div');
     const p = el('div', 'panel', '<h2>' + t('Выход на биржу (IPO)') + '</h2><p>' + t('Продайте компанию и начните заново с инвесторами. Каждый инвестор даёт +2% к доходу навсегда. Города, достижения, VIP, пропуск и скины сохраняются.') + '</p><p>' + t('Инвесторов сейчас:') + ' <b id="inv">0</b> · ' + t('IPO проведено:') + ' <b id="ipos">0</b></p><p>' + t('Заработано в этой компании:') + ' <b id="run">0</b></p><p>' + t('Вы получите инвесторов:') + ' <b id="gain">0</b> ' + t('(первый нужен за 1 M)') + '</p>');
-    const go = el('button', 'cta', t('Провести IPO')); go.type = 'button'; p.appendChild(go); root.appendChild(p);
-    go.onclick = () => act(G.ipo(S));
+    const sell = el('p', 'note2 sell'); p.appendChild(sell);
+    const go = el('button', 'cta', t('Провести IPO')); go.type = 'button'; p.appendChild(go);
+    const cancel = el('button', 'ghost', t('Отмена')); cancel.type = 'button'; cancel.hidden = true; p.appendChild(cancel); root.appendChild(p);
+    let armed = 0; // до какого времени (мс) ждём подтверждения IPO
+    go.onclick = () => { // IPO необратимо: первое нажатие показывает, что продаётся, второе подтверждает
+      if (now() < armed) { armed = 0; act(G.ipo(S)); upd(); return; }
+      armed = now() + 20000; upd();
+    };
+    cancel.onclick = () => { armed = 0; upd(); };
     /* Биржа: акции и график, покупка на долю лимита, продажа пакета */
     const mp = el('div', 'panel', '<h2>' + t('Биржа') + '</h2><p class="mnote"></p><div class="mtop"></div>'); root.appendChild(mp);
     const mnote = mp.querySelector('.mnote'), mtop = mp.querySelector('.mtop'), mrows = [];
@@ -327,7 +373,12 @@ export function startApp() {
     function upd() {
       updMarket();
       p.querySelector('#inv').textContent = S.inv; p.querySelector('#ipos').textContent = S.ipos; p.querySelector('#run').textContent = fmt(S.run);
-      const g = E.ipoGain(S); p.querySelector('#gain').textContent = g; go.disabled = g < 1; go.textContent = g < 1 ? t('Нужно заработать 1 M') : t('Провести IPO') + ' (+' + g + ')';
+      const g = E.ipoGain(S); p.querySelector('#gain').textContent = g; go.disabled = g < 1;
+      const on = now() < armed && g >= 1;
+      go.textContent = g < 1 ? t('Нужно заработать 1 M') : (on ? t('Подтвердить IPO') : t('Провести IPO')) + ' (+' + g + ')';
+      go.className = 'cta' + (on ? ' ready' : ''); cancel.hidden = !on;
+      sell.textContent = t('В продажу входят: бизнесы и персонал, недвижимость, филиалы, акции, вклад и долг, а также премиум-бизнесы и все их расширения (сейчас объектов: {n}, расширений: {k}). Открытые города сохраняются.', { n: E.premiumOwnedCount(S), k: E.premiumExpansionCount(S) });
+      sell.className = 'note2 sell' + (on ? ' warn' : '');
     }
     views.ipo = { root, upd };
   }

@@ -1,6 +1,6 @@
 // Состояние игры и сохранения: версия формата, контрольная сумма, резервная копия, миграция старых сохранений.
 import { initMarket } from './market.js';
-import { MAX_RECEIPTS, CITIES, VENTURES, BRANCH_MAX, STOCKS, STOCK_MIN_X, STOCK_MAX_X, STOCK_HISTORY, SAVE_VERSION, SAVE_KEY, MAX_NUM, RIVAL_START, HISTORY_POINTS, TASK_DEFS } from './config.js';
+import { MAX_RECEIPTS, PREMIUM, PREMIUM_EXPANSIONS, CITIES, VENTURES, BRANCH_MAX, STOCKS, STOCK_MIN_X, STOCK_MAX_X, STOCK_HISTORY, SAVE_VERSION, SAVE_KEY, MAX_NUM, RIVAL_START, HISTORY_POINTS, TASK_DEFS } from './config.js';
 
 const zeroStocks = () => Object.fromEntries(STOCKS.map((x) => [x.id, 0]));
 export function fresh(now = Date.now()) {
@@ -9,7 +9,7 @@ export function fresh(now = Date.now()) {
     boost: 0, perm: false, auto: false, pass: 0, skins: {}, skin: '',
     rival: RIVAL_START, acq: 0, mktUntil: 0, mktMult: 1, adUntil: 0, adCool: 0,
     lastDaily: '', lastDailyTs: 0, streak: 0, clicks: 0,
-    stats: { bought: 0, hired: 0, events: 0, crowd: 0, deposits: 0, repaid: 0, props: 0, trades: 0, stockProfit: 0, branches: 0 }, prop: {}, br: {},
+    stats: { bought: 0, hired: 0, events: 0, crowd: 0, deposits: 0, repaid: 0, props: 0, trades: 0, stockProfit: 0, branches: 0 }, prop: {}, br: {}, pre: {},
     stk: initMarket(now), sh: zeroStocks(), basis: zeroStocks(), rankIdx: 0,
     bank: { dep: 0, debt: 0, t: now },
     lang: '', sound: true, tut: 0, hq: '',
@@ -52,6 +52,10 @@ export function sanitize(raw, now = Date.now()) {
   { // филиалы: только известные города и бизнесы, целые неотрицательные числа
     const src = S.br && typeof S.br === 'object' && !Array.isArray(S.br) ? S.br : {}; S.br = {};
     for (const c of CITIES) { const m = src[c.id]; if (!m || typeof m !== 'object') continue; const o = {}; for (const v of VENTURES) { const n = Math.floor(Number(m[v.id])); if (Number.isFinite(n) && n > 0) o[v.id] = Math.min(n, BRANCH_MAX); } if (Object.keys(o).length) S.br[c.id] = o; }
+  }
+  { // премиум-бизнесы: только известные объекты, уровень — целое число от 1 до 1 + число расширений
+    const src = S.pre && typeof S.pre === 'object' && !Array.isArray(S.pre) ? S.pre : {}; S.pre = {};
+    for (const p of PREMIUM) { const n = Math.floor(Number(src[p.id])); if (Number.isFinite(n) && n >= 1) S.pre[p.id] = Math.min(n, 1 + PREMIUM_EXPANSIONS.length); }
   }
   { // биржа: цены в пределах допустимого, акции и затраты — неотрицательные числа
     const m = S.stk && typeof S.stk === 'object' ? S.stk : {}, init = initMarket(now), out = { seed: Number.isFinite(m.seed) ? m.seed | 0 : init.seed, acc: nn0(m.acc, 0), p: {}, h: {} };

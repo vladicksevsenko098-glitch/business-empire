@@ -8,7 +8,20 @@ import { fmt } from '../src/format.js';
 const T0 = 1_800_000_000_000;
 const MARKS = [1e3, 1e6, 1e9, 1e12, 1e15, 1e18, 1e21, 1e24];
 
-function decide(S, tn) { // жадный игрок: лучший доход за цену, менеджеры, улучшения, города
+// Игрок копит на премиум-бизнес, когда цена ближайшей цели не больше N часов текущей чистой прибыли (как делает живой игрок).
+// N соответствует ориентирам цен: автосалон 3 ч, отели 6 ч, логистика 12 ч, Velnox 24 ч. Пока копит, больше ничего не покупает.
+const SAVE_HOURS = { autosalon: 3, hotels: 6, logistics: 12, velnox: 24 };
+function premiumStep(S, tn) {
+  let goal = null;
+  for (const p of C.PREMIUM) {
+    const nx = E.premiumNextPrice(S, p); if (nx === null || !(E.premiumLevel(S, p.id) > 0 || E.premiumUnlocked(S, p))) continue;
+    if (S.cash >= nx && G.buyPremium(S, p.id).ok) return 'bought';
+    if (nx <= E.ips(S, tn) * 3600 * SAVE_HOURS[p.id] && (goal === null || nx < goal)) goal = nx;
+  }
+  return goal !== null ? 'saving' : 'free';
+}
+export function decide(S, tn) { // жадный игрок: лучший доход за цену, менеджеры, улучшения, города
+  if (!process.env.NOPREM) { let st = premiumStep(S, tn); while (st === 'bought') st = premiumStep(S, tn); if (st === 'saving') return; }
   for (let guard = 0; guard < 40; guard++) {
     let acted = false;
     for (const u of C.UPGRADES) if (!S.ups[u.id] && S.cash >= u.cost && G.buyUpgrade(S, u.id).ok) acted = true;

@@ -114,6 +114,24 @@ export function buyBranch(S, cityId, vid, n = 1) {
   S.br[cityId][vid] = have + n; S.stats.branches += n;
   return ok();
 }
+// Премиум-бизнес: первая покупка и три расширения за обычный капитал. expect — уровень, который игрок видел на карточке:
+// если он уже изменился (повторное нажатие), покупка не повторяется.
+export function buyPremium(S, id, expect) {
+  const p = C.PREMIUM.find((x) => x.id === id);
+  if (!p) return no('Нечего покупать');
+  const lv = E.premiumLevel(S, id);
+  if (expect !== undefined && expect !== lv) return no('Уже куплено');
+  if (lv >= E.premiumMax()) return no('Все расширения куплены');
+  if (lv === 0) {
+    const m = E.premiumMissing(S, p);
+    if (m.rank) return no('Нужно звание «{r}»', { r: C.RANKS[m.rank].n });
+    if (m.cities) return no('Нужно открыть ещё городов: {n}', { n: m.cities });
+  }
+  if (!spend(S, E.premiumNextPrice(S, p))) return no('Не хватает денег');
+  S.pre[id] = lv + 1;
+  if (lv === 0) return ok('Куплено: {n}', { n: p.n });
+  return ok('Расширение куплено: {n}', { n: p.n });
+}
 export function buyCity(S, id) {
   const c = C.CITIES.find((x) => x.id === id);
   if (!c || S.cities[id]) return no('Уже открыт');
@@ -125,7 +143,7 @@ export function buyCity(S, id) {
 export function ipo(S) {
   const g = E.ipoGain(S);
   if (g < 1) return no('Нужно заработать 1 M');
-  S.inv += g; S.ipos++; S.bank.dep = 0; S.bank.debt = 0; S.prop = {}; S.br = {}; for (const k of Object.keys(S.sh)) { S.sh[k] = 0; S.basis[k] = 0; }
+  S.inv += g; S.ipos++; S.bank.dep = 0; S.bank.debt = 0; S.prop = {}; S.br = {}; S.pre = {}; for (const k of Object.keys(S.sh)) { S.sh[k] = 0; S.basis[k] = 0; }
   S.cash = 0; S.run = 0; S.owned = {}; S.mgr = {}; S.staff = {}; S.ups = {};
   return ok('IPO! Получено инвесторов: {n}', { n: g });
 }
