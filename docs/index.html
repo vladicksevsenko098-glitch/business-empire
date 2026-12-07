@@ -124,6 +124,7 @@ h2.sec{font:700 13px var(--display);margin:14px 0 8px;color:var(--muted)}
 .cpanel .blist{margin:8px 0 0}.cpanel .bnote{font-size:13px}
 #diaLine{display:flex;align-items:center;gap:4px}
 @media (max-width:380px){.tabs{padding-left:2px;padding-right:2px}.tabs button{font-size:9.5px;padding:6px 0;gap:1px}}
+.sell.warn{color:var(--bad);font-weight:600}.row.prem{grid-template-columns:40px minmax(0,1fr)}.row.prem .b1{grid-column:1/-1}.row.prem .pcat{color:var(--gold);font-weight:700}.row.prem .pcond{font-size:.85em}.row.prem .pnx{font-size:.85em}
 </style></head><body>
 <div class="wrap">
   <div class="top">
@@ -190,15 +191,15 @@ const RAW_VENTURES = [
   { id: 'galaxy', cat: 'finance', n: 'Межзвёздная торговля', cost: 1.2e25, inc: 3.4e16 },
 ];
 // Дорогие бизнесы дороже: множитель цены растёт с номером (см. LATE_COST), доход не меняется.
-const LATE_COST = 1.65;
+const LATE_COST = 1.8;
 const VENTURES = RAW_VENTURES.map((v, i) => ({ ...v, cost: i < 6 ? v.cost : v.cost * Math.pow(LATE_COST, i - 5) }));
 const REVEAL_AHEAD = 2; // сколько бизнесов впереди самого дорогого купленного показывается
-const INCOME_SCALE = 0.45; // компенсирует расходы и налог, подобрано симулятором
+const INCOME_SCALE = 0.30; // компенсирует расходы и налог, подобрано симулятором
 // Расходы
 const MAINT_RATE = 0.05; // обслуживание: доля от валового дохода
 const TAX_RATE = 0.12; // налог на прибыль
 
-const COST_GROWTH = 1.2;
+const COST_GROWTH = 1.23;
 const MILESTONES = [25, 50, 100, 200, 300];
 const STAFF_MAX = 5;
 const STAFF_BONUS = 0.2;
@@ -221,7 +222,7 @@ const UPGRADES = [
   { id: 'tax1', n: 'Налоговый консультант', d: 'Налог на прибыль 12% → 9%', cost: 3e5, t: 'tax', v: 0.03 },
   { id: 'lean', n: 'Бережливое производство', d: 'Обслуживание 5% → 3%', cost: 2e6, t: 'maint', v: 0.02 },
   { id: 'hr', n: 'Система мотивации', d: 'Зарплаты персонала −50%', cost: 5e7, t: 'sal', v: 0.5 },
-  { id: 'monop', n: 'Мировая монополия', d: 'Доход всех бизнесов ×4', cost: 5e13, t: 'g', m: 4 },
+  { id: 'monop', n: 'Мировая монополия', d: 'Доход всех бизнесов ×4', cost: 5e14, t: 'g', m: 4 },
   { id: 'quant', n: 'Квантовая бухгалтерия', d: 'Доход всех бизнесов ×6', cost: 5e17, t: 'g', m: 6 },
   { id: 'cosmo', n: 'Космический маркетинг', d: 'Доход всех бизнесов ×10', cost: 5e22, t: 'g', m: 10 },
   { id: 'c4', n: 'Нейроинтерфейс', d: 'Сила кнопки «Работать» ×10', cost: 5e9, t: 'c', m: 10 },
@@ -250,6 +251,22 @@ const CAT_NAMES = { food: 'Общепит', retail: 'Торговля и усл�
 const HQ_MIN = 5000; // перенос штаб-квартиры: не меньше этой суммы
 const HQ_SEC = 1800; // или столько секунд текущего дохода
 const CITY_MULT = 1.25;
+
+// Премиум-бизнесы: четыре уникальных объекта во вкладке «Бизнесы». Покупаются и расширяются только за обычный капитал.
+// Цена одинакова для всех игроков и не зависит от личного дохода (подобрана по симулятору: tools/sim_days.js).
+// hours — окупаемость в часах начисляемого дохода: чистая прибыль объекта = цена / (hours × 3600) при базовых налоге и обслуживании.
+// Общие множители, реклама и временные бусты на премиум-бизнесы НЕ действуют (иначе окупаемость сжимается до минут).
+// Растят доход только собственные расширения и профильные города (×CITY_SPEC за каждый открытый город этой отрасли).
+// rank — индекс звания, нужного для покупки; cities — сколько городов нужно открыть (родной город не считается).
+const PREMIUM = [
+  { id: 'autosalon', icon: 'service', n: 'Люксовый автосалон', cat: 'retail', rank: 3, cities: 0, price: 1e12, hours: 20 },
+  { id: 'hotels', icon: 'hotel', n: 'Сеть премиум-отелей', cat: 'finance', rank: 0, cities: 3, price: 2.2e13, hours: 32 },
+  { id: 'logistics', icon: 'log', n: 'Международный логистический центр', cat: 'industry', rank: 0, cities: 5, price: 1.4e14, hours: 48 },
+  { id: 'velnox', icon: 'holding', n: 'Деловой квартал Velnox', cat: 'tech', rank: 0, cities: 7, price: 1e15, hours: 72 },
+];
+const PREMIUM_EXPANSIONS = [ // три последовательных расширения: цена в долях базовой цены, прирост дохода в долях базового дохода
+  { cost: 0.6, inc: 0.5 }, { cost: 1.0, inc: 0.6 }, { cost: 1.6, inc: 0.8 },
+];
 
 // Условия достижений описаны данными, чтобы их можно было тестировать.
 const ACHIEVEMENTS = [
@@ -466,6 +483,7 @@ const PROPERTIES = [
 const PROP_GROWTH = 1.45;
 const PROP_MAX = 15;
 const RENT_YIELD = 0.00003; // аренда в секунду от базовой цены за каждую единицу
+const RENT_G_EXP = 0.4; // аренда растёт не с полным общим множителем, а с ним в этой степени (иначе она окупается за минуты)
 const PROP_RANK = 2;
 // Биржа. Цена каждой акции колеблется вокруг base: шаг раз в STOCK_STEP_SEC секунд активной игры.
 // vol — случайный разброс за шаг, drift — наклон, div — дивиденд в год... в час от стоимости пакета.
@@ -508,10 +526,12 @@ const CLOUD_AUTO_MS = 120000;
 
 // Реклама AdMob. Пока ID не заданы, приложение показывает ТОЛЬКО тестовые ролики Google (они безопасны и не приносят дохода).
 // Настоящие ID вы получаете в AdMob; их вписывают сюда и в переменную ADMOB_APP_ID сборки.
-const ADMOB_REWARDED_ID = ''; // например 'ca-app-pub-XXXXXXXXXXXXXXXX/YYYYYYYYYY'
+const ADMOB_REWARDED_ID = 'ca-app-pub-3817311170251286/7716219663'; // рекламный блок «Вознаграждаемая» (AdMob)
+// Пока true, внутри настоящего блока показываются ТЕСТОВЫЕ объявления (безопасно для вашего аккаунта AdMob). Перед публичным выпуском поставить false.
+const ADMOB_TEST_ADS = true;
 const ADMOB_TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917'; // официальный тестовый блок Google
 
-return { SAVE_VERSION, SAVE_KEY, OFFLINE_CAP_SEC, OFFLINE_RATE, MAX_NUM, LATE_COST, VENTURES, REVEAL_AHEAD, INCOME_SCALE, MAINT_RATE, TAX_RATE, COST_GROWTH, MILESTONES, STAFF_MAX, STAFF_BONUS, STAFF_SALARY, UNMANAGED_RATE, MANAGER_COST_X, STAFF_COST_X, STAFF_COST_GROWTH, UPGRADES, HOME, CITIES, CITY_SPEC, CATS, CAT_NAMES, HQ_MIN, HQ_SEC, CITY_MULT, ACHIEVEMENTS, ACH_BONUS, EVENTS, SHOP, DIA_ITEMS, PACKS, SKINS, DIA_ACH, DIA_RANK, DIA_STREAK7, DIA_WEEKLY, DIA_AD, DIA_AD_PER_DAY, OFFLINE_EXTRA_SEC, MAX_RECEIPTS, BOOST_MS, PASS_MS, AD_MS, AD_COOLDOWN_MS, DAILY_MIN_GAP_MS, RIVAL_START, ACQ_MULT, INVESTOR_BONUS, IPO_DIVISOR, RANKS, RANK_BONUS, RANK_REWARD_SEC, RANK_REWARD_MIN, TASK_DEFS, DAILY_TASKS, WEEKLY_TASKS, TASK_MIN_EARN, DAILY_TASK_REWARD_SEC, WEEKLY_TASK_REWARD_SEC, TASK_REWARD_MIN, BRANCH_COST_X, BRANCH_GROWTH, BRANCH_MAX, BRANCH_INC, BRANCH_SPEC, PROPERTIES, PROP_GROWTH, PROP_MAX, RENT_YIELD, PROP_RANK, STOCKS, STOCK_STEP_SEC, STOCK_REVERT, STOCK_SHOCK_P, STOCK_MIN_X, STOCK_MAX_X, STOCK_SPREAD, STOCK_CAP_SEC, STOCK_CAP_MIN, STOCK_RANK, STOCK_HISTORY, DEP_RATE, DEP_MIN, DEP_CAP_SEC, LOAN_RATE, LOAN_FEE, LOAN_MIN, LOAN_CAP_SEC, LOAN_PENALTY, BANK_MAX_HOURS, HISTORY_POINTS, HISTORY_STEP_SEC, CLOUD_URL, CLOUD_KEY, CLOUD_AUTO_MS, ADMOB_REWARDED_ID, ADMOB_TEST_REWARDED_ID };
+return { SAVE_VERSION, SAVE_KEY, OFFLINE_CAP_SEC, OFFLINE_RATE, MAX_NUM, LATE_COST, VENTURES, REVEAL_AHEAD, INCOME_SCALE, MAINT_RATE, TAX_RATE, COST_GROWTH, MILESTONES, STAFF_MAX, STAFF_BONUS, STAFF_SALARY, UNMANAGED_RATE, MANAGER_COST_X, STAFF_COST_X, STAFF_COST_GROWTH, UPGRADES, HOME, CITIES, CITY_SPEC, CATS, CAT_NAMES, HQ_MIN, HQ_SEC, CITY_MULT, PREMIUM, PREMIUM_EXPANSIONS, ACHIEVEMENTS, ACH_BONUS, EVENTS, SHOP, DIA_ITEMS, PACKS, SKINS, DIA_ACH, DIA_RANK, DIA_STREAK7, DIA_WEEKLY, DIA_AD, DIA_AD_PER_DAY, OFFLINE_EXTRA_SEC, MAX_RECEIPTS, BOOST_MS, PASS_MS, AD_MS, AD_COOLDOWN_MS, DAILY_MIN_GAP_MS, RIVAL_START, ACQ_MULT, INVESTOR_BONUS, IPO_DIVISOR, RANKS, RANK_BONUS, RANK_REWARD_SEC, RANK_REWARD_MIN, TASK_DEFS, DAILY_TASKS, WEEKLY_TASKS, TASK_MIN_EARN, DAILY_TASK_REWARD_SEC, WEEKLY_TASK_REWARD_SEC, TASK_REWARD_MIN, BRANCH_COST_X, BRANCH_GROWTH, BRANCH_MAX, BRANCH_INC, BRANCH_SPEC, PROPERTIES, PROP_GROWTH, PROP_MAX, RENT_YIELD, RENT_G_EXP, PROP_RANK, STOCKS, STOCK_STEP_SEC, STOCK_REVERT, STOCK_SHOCK_P, STOCK_MIN_X, STOCK_MAX_X, STOCK_SPREAD, STOCK_CAP_SEC, STOCK_CAP_MIN, STOCK_RANK, STOCK_HISTORY, DEP_RATE, DEP_MIN, DEP_CAP_SEC, LOAN_RATE, LOAN_FEE, LOAN_MIN, LOAN_CAP_SEC, LOAN_PENALTY, BANK_MAX_HOURS, HISTORY_POINTS, HISTORY_STEP_SEC, CLOUD_URL, CLOUD_KEY, CLOUD_AUTO_MS, ADMOB_REWARDED_ID, ADMOB_TEST_ADS, ADMOB_TEST_REWARDED_ID };
 })();
 const M_format = (function () {
 // Форматирование больших чисел: K, M, B, T … Dc, дальше научная запись (1.23e45).
@@ -713,7 +733,6 @@ const EN = {
   'Студия': 'Studio Flat', 'Склад': 'Warehouse', 'Офисное здание': 'Office Building', 'Торговый центр': 'Shopping Mall', 'Бизнес-центр': 'Business Center', 'Курортный отель': 'Resort Hotel', 'Небоскрёб': 'Skyscraper', 'Частный остров': 'Private Island',
   'Домовладелец': 'Landlord', 'Купить первую недвижимость': 'Buy your first property', 'Арендный магнат': 'Rental Tycoon', 'Купить 25 объектов недвижимости': 'Buy 25 properties',
   'Недвижимость откроется со званием «{r}»': 'Real estate unlocks at rank "{r}"', 'Достигнут максимум этого вида недвижимости': 'Maximum of this property type reached', 'Недвижимость': 'Real estate', 'аренда': 'rent', 'Максимум': 'Max',
-  'Аренда не облагается налогом и растёт вместе с общим множителем дохода. Недвижимость продаётся при IPO вместе с компанией.': 'Rent is tax-free and grows with the total income multiplier. Properties are sold with the company at IPO.',
   'Недвижимость откроется со званием «{r}» ({n} заработано).': 'Real estate unlocks at rank "{r}" ({n} earned).', 'Аренда недвижимости': 'Property rent',
   // банк
   'Банковский клиент': 'Bank Client', 'Положить деньги на вклад': 'Put money into a deposit', 'Чистая кредитная история': 'Clean Credit History', 'Взять кредит и полностью погасить его': 'Take a loan and repay it in full',
@@ -867,6 +886,20 @@ const EN = {
   'Приятный сезон': 'A pleasant season',
   'Для покупки войдите в аккаунт: Настройки → Облачное сохранение': 'To buy, sign in first: Settings → Cloud save',
   'Оплата прошла, но сервер пока не подтвердил. Деньги не пропадут: проверка повторится при следующем открытии.': 'Payment went through but the server has not confirmed it yet. Nothing is lost: the check will be retried the next time you open the game.',
+  // премиум-бизнесы
+  'Люксовый автосалон': 'Luxury Car Dealership', 'Сеть премиум-отелей': 'Premium Hotel Chain', 'Международный логистический центр': 'International Logistics Center', 'Деловой квартал Velnox': 'Velnox Business District',
+  'Премиум-бизнесы': 'Premium Businesses',
+  'Дорогие объекты за обычный капитал: без алмазов, рекламы и реальных платежей. Их доход не зависит от общих множителей и рекламы, он растёт от расширений и от открытых городов своей отрасли (×{m} за город). При IPO они продаются вместе с компанией.': 'Expensive assets bought with regular capital: no diamonds, ads or real payments. Their income does not depend on global multipliers or ads; it grows from expansions and from open cities of their industry (×{m} per city). In an IPO they are sold together with the company.',
+  'звание «{r}»': 'rank "{r}"', 'открытых городов: {n}': 'open cities: {n}', 'Условие открытия: {c}': 'Unlock condition: {c}', 'нет': 'none',
+  'звание «{r}» (сейчас «{c}»)': 'rank "{r}" (now "{c}")', 'ещё городов: {n} (открыто {k} из {m})': 'cities still needed: {n} ({k} of {m} open)', 'Не хватает: {x}': 'Missing: {x}',
+  'Откроется чистая прибыль: {i}/сек': 'Net profit once bought: {i}/sec', 'Окупаемость: около {h} ч начисляемого дохода': 'Payback: about {h} h of accrued income',
+  'Чистая прибыль: {i}/сек · уровень {l} из {m}': 'Net profit: {i}/sec · level {l} of {m}', 'Все расширения куплены': 'All expansions bought', 'Расширение {n} из {k}: прибыль +{d}/сек': 'Expansion {n} of {k}: profit +{d}/sec',
+  'Расширить': 'Expand',
+  'в том числе премиум-бизнесы (после расходов и налога)': 'of which premium businesses (after costs and tax)',
+  'Отмена': 'Cancel', 'Подтвердить IPO': 'Confirm IPO',
+  'В продажу входят: бизнесы и персонал, недвижимость, филиалы, акции, вклад и долг, а также премиум-бизнесы и все их расширения (сейчас объектов: {n}, расширений: {k}). Открытые города сохраняются.': 'Sold in the IPO: businesses and staff, property, branches, stocks, deposit and debt, as well as premium businesses and all their expansions (now: {n} assets, {k} expansions). Opened cities are kept.',
+  'Нужно звание «{r}»': 'Rank "{r}" required', 'Нужно открыть ещё городов: {n}': 'Cities still to open: {n}', 'Куплено: {n}': 'Bought: {n}', 'Расширение куплено: {n}': 'Expansion bought: {n}',
+  'Аренда не облагается налогом и растёт вместе с общим множителем дохода, но медленнее него (в степени 0.4). Недвижимость продаётся при IPO вместе с компанией.': 'Rent is tax-free and grows with the total income multiplier, but more slowly (to the power of 0.4). Property is sold in an IPO together with the company.',
 };
 
 return { setLang, getLang, detectLang, t, EN };
@@ -1073,20 +1106,57 @@ function propCount(S) { return C.PROPERTIES.reduce((n, p) => n + (S.prop[p.id] |
 function propUnlocked(S) { return rankIndex(S) >= C.PROP_RANK; }
 function propPrice(S, p, n) { const o = S.prop[p.id] || 0, r = C.PROP_GROWTH; return p.cost * Math.pow(r, o) * (Math.pow(r, n) - 1) / (r - 1); }
 function propRentBase(S) { return C.PROPERTIES.reduce((s, p) => s + p.cost * C.RENT_YIELD * (S.prop[p.id] || 0), 0); }
+// Множитель аренды: общий множитель в степени RENT_G_EXP. Без этого аренда × полный множитель окупает недвижимость за минуты.
+function rentMult(S, tn) { return Math.pow(Math.max(1, gmult(S, tn)), C.RENT_G_EXP); }
+// Премиум-бизнесы. Уровень: 0 — не куплен, 1 — куплен, 2..4 — куплены расширения 1..3.
+function premiumLevel(S, id) { return Math.max(0, Math.min(1 + C.PREMIUM_EXPANSIONS.length, (S.pre && S.pre[id]) || 0)); }
+function premiumMax() { return 1 + C.PREMIUM_EXPANSIONS.length; }
+// Что мешает купить: { rank: нужное звание или 0, cities: сколько городов не хватает }; пустой объект — всё условия выполнены
+function premiumMissing(S, p) {
+  const m = {};
+  if (rankIndex(S) < p.rank) m.rank = p.rank;
+  const need = p.cities - cityCount(S);
+  if (need > 0) m.cities = need;
+  return m;
+}
+function premiumUnlocked(S, p) { return Object.keys(premiumMissing(S, p)).length === 0; }
+// Цена следующего шага (покупка или расширение); null, если всё куплено
+function premiumNextPrice(S, p) {
+  const lv = premiumLevel(S, p.id);
+  if (lv === 0) return p.price;
+  const x = C.PREMIUM_EXPANSIONS[lv - 1];
+  return x ? p.price * x.cost : null;
+}
+// Валовый доход в секунду на уровне lv (при lv=0 — 0). Базовый доход подобран так, чтобы чистая прибыль окупала цену за p.hours часов.
+function premiumGrossAt(S, p, lv) {
+  if (!(lv >= 1)) return 0;
+  const base = p.price / (p.hours * 3600) / ((1 - C.MAINT_RATE) * (1 - C.TAX_RATE));
+  let k = 1; for (let i = 0; i < lv - 1; i++) k += C.PREMIUM_EXPANSIONS[i].inc;
+  return base * k * specMult(S, p);
+}
+function premiumNetAt(S, p, lv) { return premiumGrossAt(S, p, lv) * (1 - maintRate(S)) * (1 - taxRate(S)); }
+function premiumNet(S, p) { return premiumNetAt(S, p, premiumLevel(S, p.id)); }
+function premiumGross(S) { return C.PREMIUM.reduce((s, p) => s + premiumGrossAt(S, p, premiumLevel(S, p.id)), 0); }
+function premiumNetTotal(S) { return C.PREMIUM.reduce((s, p) => s + premiumNet(S, p), 0); }
+function premiumOwnedCount(S) { return C.PREMIUM.filter((p) => premiumLevel(S, p.id) >= 1).length; }
+function premiumExpansionCount(S) { return C.PREMIUM.reduce((n, p) => n + Math.max(0, premiumLevel(S, p.id) - 1), 0); }
+
 function baseIncome(S) { return C.VENTURES.reduce((s, v) => s + ventureIncome(S, v), 0) + branchNet(S); }
-function ips(S, tn) { return Math.min((baseIncome(S) + propRentBase(S)) * gmult(S, tn), C.MAX_NUM); }
+function ips(S, tn) { return Math.min(baseIncome(S) * gmult(S, tn) + propRentBase(S) * rentMult(S, tn) + premiumNetTotal(S), C.MAX_NUM); }
 
 // Разбивка для экрана «Финансы»: всё в секунду, с учётом общего множителя.
 function breakdown(S, tn) {
   const g = gmult(S, tn);
   let gross = 0, salaries = 0;
   for (const v of C.VENTURES) { gross += ventureGross(S, v); salaries += ventureSalary(S, v); }
-  gross = (gross + branchGross(S)) * g; salaries *= g;
+  const prem = premiumGross(S); // премиум-бизнесы: без общего множителя
+  gross = (gross + branchGross(S)) * g + prem; salaries *= g;
   const maint = gross * maintRate(S);
   const profit = Math.max(0, gross - salaries - maint);
   const tax = profit * taxRate(S);
-  const rent = propRentBase(S) * g;
-  return { gross, salaries, maint, profit, tax, rent, net: profit - tax + rent, mult: g };
+  const rent = propRentBase(S) * rentMult(S, tn);
+  const premNet = premiumNetTotal(S);
+  return { gross, salaries, maint, profit, tax, rent, prem, premNet, net: profit - tax + rent, mult: g };
 }
 
 function clickMult(S) {
@@ -1117,7 +1187,7 @@ function depositCap(S, tn) { return Math.max(C.DEP_MIN, ips(S, tn) * C.DEP_CAP_S
 function loanCap(S, tn) { return Math.max(C.LOAN_MIN, ips(S, tn) * C.LOAN_CAP_SEC); }
 function rankReward(S, tn) { return Math.max(C.RANK_REWARD_MIN, ips(S, tn) * C.RANK_REWARD_SEC); }
 
-return { milestoneMult, achCount, cityCount, totalOwned, rankIndex, visibleCount, gmult, hqCity, taxRate, maintRate, salaryFactor, specMult, hqCost, ventureGross, ventureSalary, ventureIncome, branchCount, branchTotal, branchCityTotal, branchPrice, branchAvailable, branchGrossFor, branchGross, branchNet, propCount, propUnlocked, propPrice, propRentBase, baseIncome, ips, breakdown, clickMult, clickValue, venturePrice, managerPrice, staffPrice, maxAffordable, offlineCap, ipoGain, dailyAmount, depositCap, loanCap, rankReward };
+return { milestoneMult, achCount, cityCount, totalOwned, rankIndex, visibleCount, gmult, hqCity, taxRate, maintRate, salaryFactor, specMult, hqCost, ventureGross, ventureSalary, ventureIncome, branchCount, branchTotal, branchCityTotal, branchPrice, branchAvailable, branchGrossFor, branchGross, branchNet, propCount, propUnlocked, propPrice, propRentBase, rentMult, premiumLevel, premiumMax, premiumMissing, premiumUnlocked, premiumNextPrice, premiumGrossAt, premiumNetAt, premiumNet, premiumGross, premiumNetTotal, premiumOwnedCount, premiumExpansionCount, baseIncome, ips, breakdown, clickMult, clickValue, venturePrice, managerPrice, staffPrice, maxAffordable, offlineCap, ipoGain, dailyAmount, depositCap, loanCap, rankReward };
 })();
 const M_market = (function () {
 // Биржа. Чистая логика без DOM. Цены меняются шагами, пока игра открыта (по накопленному активному времени),
@@ -1328,7 +1398,7 @@ function nativePlugins() { return typeof window !== 'undefined' && window.Capaci
 function createAds(mode, wait = (ms) => new Promise((r) => setTimeout(r, ms)), env = {}) {
   const plugins = env.plugins !== undefined ? env.plugins : nativePlugins();
   const m = mode || (plugins && plugins.AdMob ? 'admob' : AD_MODE);
-  const testing = !C.ADMOB_REWARDED_ID; // пока нет настоящих ID, показываем только тестовые ролики
+  const testing = !C.ADMOB_REWARDED_ID || C.ADMOB_TEST_ADS; // тестовые объявления, пока нет ID или включён флаг ADMOB_TEST_ADS
   let inited = false;
   return {
     mode: m, testing,
@@ -1340,7 +1410,7 @@ function createAds(mode, wait = (ms) => new Promise((r) => setTimeout(r, ms)), e
       try {
         if (!inited) { await A.initialize({ initializeForTesting: testing }); inited = true; }
         h = await A.addListener('onRewardedVideoAdReward', () => { rewarded = true; });
-        await A.prepareRewardVideoAd({ adId: testing ? C.ADMOB_TEST_REWARDED_ID : C.ADMOB_REWARDED_ID, isTesting: testing });
+        await A.prepareRewardVideoAd({ adId: C.ADMOB_REWARDED_ID || C.ADMOB_TEST_REWARDED_ID, isTesting: testing });
         const item = await A.showRewardVideoAd(); if (item) rewarded = true;
       } catch (e) { return { ok: false, reason: 'failed' }; } finally { try { if (h && h.remove) await h.remove(); } catch (e) { /* не критично */ } }
       return rewarded ? { ok: true, test: testing } : { ok: false, reason: 'not_rewarded' };
@@ -1476,7 +1546,7 @@ return { createCloud, createClaudeCloud };
 const M_state = (function () {
 // Состояние игры и сохранения: версия формата, контрольная сумма, резервная копия, миграция старых сохранений.
 const { initMarket } = M_market;
-const { MAX_RECEIPTS, CITIES, VENTURES, BRANCH_MAX, STOCKS, STOCK_MIN_X, STOCK_MAX_X, STOCK_HISTORY, SAVE_VERSION, SAVE_KEY, MAX_NUM, RIVAL_START, HISTORY_POINTS, TASK_DEFS } = M_config;
+const { MAX_RECEIPTS, PREMIUM, PREMIUM_EXPANSIONS, CITIES, VENTURES, BRANCH_MAX, STOCKS, STOCK_MIN_X, STOCK_MAX_X, STOCK_HISTORY, SAVE_VERSION, SAVE_KEY, MAX_NUM, RIVAL_START, HISTORY_POINTS, TASK_DEFS } = M_config;
 
 const zeroStocks = () => Object.fromEntries(STOCKS.map((x) => [x.id, 0]));
 function fresh(now = Date.now()) {
@@ -1485,7 +1555,7 @@ function fresh(now = Date.now()) {
     boost: 0, perm: false, auto: false, pass: 0, skins: {}, skin: '',
     rival: RIVAL_START, acq: 0, mktUntil: 0, mktMult: 1, adUntil: 0, adCool: 0,
     lastDaily: '', lastDailyTs: 0, streak: 0, clicks: 0,
-    stats: { bought: 0, hired: 0, events: 0, crowd: 0, deposits: 0, repaid: 0, props: 0, trades: 0, stockProfit: 0, branches: 0 }, prop: {}, br: {},
+    stats: { bought: 0, hired: 0, events: 0, crowd: 0, deposits: 0, repaid: 0, props: 0, trades: 0, stockProfit: 0, branches: 0 }, prop: {}, br: {}, pre: {},
     stk: initMarket(now), sh: zeroStocks(), basis: zeroStocks(), rankIdx: 0,
     bank: { dep: 0, debt: 0, t: now },
     lang: '', sound: true, tut: 0, hq: '',
@@ -1528,6 +1598,10 @@ function sanitize(raw, now = Date.now()) {
   { // филиалы: только известные города и бизнесы, целые неотрицательные числа
     const src = S.br && typeof S.br === 'object' && !Array.isArray(S.br) ? S.br : {}; S.br = {};
     for (const c of CITIES) { const m = src[c.id]; if (!m || typeof m !== 'object') continue; const o = {}; for (const v of VENTURES) { const n = Math.floor(Number(m[v.id])); if (Number.isFinite(n) && n > 0) o[v.id] = Math.min(n, BRANCH_MAX); } if (Object.keys(o).length) S.br[c.id] = o; }
+  }
+  { // премиум-бизнесы: только известные объекты, уровень — целое число от 1 до 1 + число расширений
+    const src = S.pre && typeof S.pre === 'object' && !Array.isArray(S.pre) ? S.pre : {}; S.pre = {};
+    for (const p of PREMIUM) { const n = Math.floor(Number(src[p.id])); if (Number.isFinite(n) && n >= 1) S.pre[p.id] = Math.min(n, 1 + PREMIUM_EXPANSIONS.length); }
   }
   { // биржа: цены в пределах допустимого, акции и затраты — неотрицательные числа
     const m = S.stk && typeof S.stk === 'object' ? S.stk : {}, init = initMarket(now), out = { seed: Number.isFinite(m.seed) ? m.seed | 0 : init.seed, acc: nn0(m.acc, 0), p: {}, h: {} };
@@ -1787,6 +1861,24 @@ function buyBranch(S, cityId, vid, n = 1) {
   S.br[cityId][vid] = have + n; S.stats.branches += n;
   return ok();
 }
+// Премиум-бизнес: первая покупка и три расширения за обычный капитал. expect — уровень, который игрок видел на карточке:
+// если он уже изменился (повторное нажатие), покупка не повторяется.
+function buyPremium(S, id, expect) {
+  const p = C.PREMIUM.find((x) => x.id === id);
+  if (!p) return no('Нечего покупать');
+  const lv = E.premiumLevel(S, id);
+  if (expect !== undefined && expect !== lv) return no('Уже куплено');
+  if (lv >= E.premiumMax()) return no('Все расширения куплены');
+  if (lv === 0) {
+    const m = E.premiumMissing(S, p);
+    if (m.rank) return no('Нужно звание «{r}»', { r: C.RANKS[m.rank].n });
+    if (m.cities) return no('Нужно открыть ещё городов: {n}', { n: m.cities });
+  }
+  if (!spend(S, E.premiumNextPrice(S, p))) return no('Не хватает денег');
+  S.pre[id] = lv + 1;
+  if (lv === 0) return ok('Куплено: {n}', { n: p.n });
+  return ok('Расширение куплено: {n}', { n: p.n });
+}
 function buyCity(S, id) {
   const c = C.CITIES.find((x) => x.id === id);
   if (!c || S.cities[id]) return no('Уже открыт');
@@ -1798,7 +1890,7 @@ function buyCity(S, id) {
 function ipo(S) {
   const g = E.ipoGain(S);
   if (g < 1) return no('Нужно заработать 1 M');
-  S.inv += g; S.ipos++; S.bank.dep = 0; S.bank.debt = 0; S.prop = {}; S.br = {}; for (const k of Object.keys(S.sh)) { S.sh[k] = 0; S.basis[k] = 0; }
+  S.inv += g; S.ipos++; S.bank.dep = 0; S.bank.debt = 0; S.prop = {}; S.br = {}; S.pre = {}; for (const k of Object.keys(S.sh)) { S.sh[k] = 0; S.basis[k] = 0; }
   S.cash = 0; S.run = 0; S.owned = {}; S.mgr = {}; S.staff = {}; S.ups = {};
   return ok('IPO! Получено инвесторов: {n}', { n: g });
 }
@@ -2019,7 +2111,7 @@ function sampleHistory(S, tn) {
   if (S.hist.length > C.HISTORY_POINTS) S.hist.splice(0, S.hist.length - C.HISTORY_POINTS);
 }
 
-return { trustedNow, dateKey, addCash, spend, tick, work, buyVenture, hireManager, hireStaff, buyUpgrade, setHq, buyProperty, buyBranch, buyCity, ipo, acquireRival, canClaimDaily, claimDaily, setMarket, applyEvent, checkAchievements, offlineAway, applyOffline, addDia, spendDia, buyWithDiamonds, buySkinWithDiamonds, grantPack, finishAdDiamonds, grantShop, grantSkin, finishAd, buyStock, sellStock, resetAll, bankAccrue, bankDeposit, bankWithdraw, bankBorrow, bankRepay, crowdBonus, checkRank, taskProgress, taskRewardOf, refreshTasks, claimTask, sampleHistory };
+return { trustedNow, dateKey, addCash, spend, tick, work, buyVenture, hireManager, hireStaff, buyUpgrade, setHq, buyProperty, buyBranch, buyPremium, buyCity, ipo, acquireRival, canClaimDaily, claimDaily, setMarket, applyEvent, checkAchievements, offlineAway, applyOffline, addDia, spendDia, buyWithDiamonds, buySkinWithDiamonds, grantPack, finishAdDiamonds, grantShop, grantSkin, finishAd, buyStock, sellStock, resetAll, bankAccrue, bankDeposit, bankWithdraw, bankBorrow, bankRepay, crowdBonus, checkRank, taskProgress, taskRewardOf, refreshTasks, claimTask, sampleHistory };
 })();
 const M_ui = (function () {
 // Интерфейс. Логика не здесь: все действия вызывают функции из game.js, расчёты берутся из economy.js.
@@ -2041,7 +2133,7 @@ const { createAds } = M_ads;
 const { createCloud, createClaudeCloud } = M_cloud;
 
 // Оплата и реклама идут через билинг и рекламный адаптер (src/billing.js, src/ads.js): пока тестовые.
-const VERSION = '1.6.2';
+const VERSION = '1.7.0';
 
 function makeStorage() {
   try { const s = window.localStorage; s.setItem('__t', '1'); s.removeItem('__t'); return s; } catch (e) {
@@ -2115,7 +2207,45 @@ function startApp() {
       list.appendChild(r); rows.push([v, r]);
     });
     const teaser = el('div', 'note'); root.appendChild(teaser);
+    /* Премиум-бизнесы */
+    root.appendChild(sec(t('Премиум-бизнесы')));
+    root.appendChild(el('div', 'note', t('Дорогие объекты за обычный капитал: без алмазов, рекламы и реальных платежей. Их доход не зависит от общих множителей и рекламы, он растёт от расширений и от открытых городов своей отрасли (×{m} за город). При IPO они продаются вместе с компанией.', { m: C.CITY_SPEC })));
+    const plist = el('div', 'list'); root.appendChild(plist); const prem = [];
+    C.PREMIUM.forEach((p) => {
+      const r = el('div', 'row v prem', '<div class="ico">' + icon(p.icon, 26) + '</div><div><h3>' + t(p.n) + '</h3><p class="pcat">★ ' + t(C.CAT_NAMES[p.cat]) + ' ×' + C.CITY_SPEC + '</p><p class="pcond"></p><p class="pst"></p><p class="pnx"></p></div><button class="buy b1" type="button"></button>');
+      r._lv = 0; r._lock = 0;
+      r.querySelector('.b1').onclick = () => { // защита от двойного нажатия: короткая пауза после покупки и проверка уровня, который игрок видел на карточке
+        if (now() < r._lock) return;
+        const res = G.buyPremium(S, p.id, r._lv); if (res.ok) r._lock = now() + 800;
+        act(res, r);
+      };
+      plist.appendChild(r); prem.push([p, r]);
+    });
+    function updPremium() {
+      const rk = E.rankIndex(S);
+      prem.forEach(([p, r]) => {
+        const lv = E.premiumLevel(S, p.id), max = E.premiumMax(), miss = E.premiumMissing(S, p), next = E.premiumNextPrice(S, p), b = r.querySelector('.b1');
+        r._lv = lv;
+        const cond = []; if (p.rank) cond.push(t('звание «{r}»', { r: C.RANKS[p.rank].n })); if (p.cities) cond.push(t('открытых городов: {n}', { n: p.cities }));
+        r.querySelector('.pcond').textContent = t('Условие открытия: {c}', { c: cond.length ? cond.join(', ') : t('нет') });
+        const pst = r.querySelector('.pst'), pnx = r.querySelector('.pnx');
+        if (lv === 0) {
+          const lack = []; if (miss.rank) lack.push(t('звание «{r}» (сейчас «{c}»)', { r: C.RANKS[miss.rank].n, c: C.RANKS[rk].n })); if (miss.cities) lack.push(t('ещё городов: {n} (открыто {k} из {m})', { n: miss.cities, k: E.cityCount(S), m: p.cities }));
+          pst.textContent = lack.length ? t('Не хватает: {x}', { x: lack.join(', ') }) : t('Откроется чистая прибыль: {i}/сек', { i: fmt(E.premiumNetAt(S, p, 1), 2) });
+          pnx.textContent = t('Окупаемость: около {h} ч начисляемого дохода', { h: p.hours });
+        } else {
+          pst.textContent = t('Чистая прибыль: {i}/сек · уровень {l} из {m}', { i: fmt(E.premiumNet(S, p), 2), l: lv, m: max });
+          pnx.textContent = next === null ? t('Все расширения куплены') : t('Расширение {n} из {k}: прибыль +{d}/сек', { n: lv, k: max - 1, d: fmt(E.premiumNetAt(S, p, lv + 1) - E.premiumNet(S, p), 2) });
+        }
+        if (next === null) { b.textContent = t('Максимум'); b.disabled = true; b.className = 'buy b1'; }
+        else {
+          const can = (lv > 0 || E.premiumUnlocked(S, p)) && S.cash >= next;
+          b.innerHTML = (lv === 0 ? t('Купить') : t('Расширить')) + '<small>' + fmt(next) + '</small>'; b.disabled = !can; b.className = 'buy b1' + (can ? ' ready' : '');
+        }
+      });
+    }
     function upd() {
+      updPremium();
       const vis = E.visibleCount(S);
       teaser.textContent = vis < C.VENTURES.length ? t('Ещё бизнесов: {n}. Новые откроются, когда вы купите самые дорогие из доступных.', { n: C.VENTURES.length - vis }) : t('Все бизнесы открыты.');
       [].forEach.call(seg.children, (b) => b.setAttribute('aria-pressed', String(b.dataset.q) === String(qty)));
@@ -2157,7 +2287,8 @@ function startApp() {
     function upd() {
       const b = E.breakdown(S, tn());
       p.querySelector('.fin').innerHTML = line(t('Валовый доход'), fmt(b.gross, 1)) + line(t('Зарплаты персонала'), '−' + fmt(b.salaries, 1), 'neg') + line(t('Обслуживание') + ' (' + Math.round(E.maintRate(S) * 100) + '%)', '−' + fmt(b.maint, 1), 'neg')
-        + line(t('Налог') + ' (' + Math.round(E.taxRate(S) * 100) + '%)', '−' + fmt(b.tax, 1), 'neg') + (b.rent > 0 ? line(t('Аренда недвижимости'), '+' + fmt(b.rent, 1)) : '') + line(t('Чистая прибыль'), fmt(b.net, 1), 'tot');
+        + line(t('Налог') + ' (' + Math.round(E.taxRate(S) * 100) + '%)', '−' + fmt(b.tax, 1), 'neg') + (b.rent > 0 ? line(t('Аренда недвижимости'), '+' + fmt(b.rent, 1)) : '') + line(t('Чистая прибыль'), fmt(b.net, 1), 'tot')
+        + (b.prem > 0 ? line(t('в том числе премиум-бизнесы (после расходов и налога)'), fmt(b.premNet, 1)) : '');
       p.querySelector('.note2').textContent = t('Расходы и налог снижаются улучшениями. Общий множитель:') + ' ' + fmtMult(b.mult);
       const tt = tn(), bkv = S.bank;
       bk.querySelector('.bkinfo').innerHTML = line(t('Вклад'), fmt(bkv.dep) + ' / ' + fmt(E.depositCap(S, tt))) + line(t('Долг'), fmt(bkv.debt), bkv.debt > 0 ? 'neg' : '') + line(t('Лимит кредита'), fmt(E.loanCap(S, tt)));
@@ -2254,10 +2385,10 @@ function startApp() {
     const upd0 = upd;
     function updProp() {
       const un = E.propUnlocked(S), g = E.gmult(S, tn());
-      pnote.textContent = un ? t('Аренда не облагается налогом и растёт вместе с общим множителем дохода. Недвижимость продаётся при IPO вместе с компанией.') : t('Недвижимость откроется со званием «{r}» ({n} заработано).', { r: t(C.RANKS[C.PROP_RANK].n), n: fmt(C.RANKS[C.PROP_RANK].at) });
+      pnote.textContent = un ? t('Аренда не облагается налогом и растёт вместе с общим множителем дохода, но медленнее него (в степени 0.4). Недвижимость продаётся при IPO вместе с компанией.') : t('Недвижимость откроется со званием «{r}» ({n} заработано).', { r: t(C.RANKS[C.PROP_RANK].n), n: fmt(C.RANKS[C.PROP_RANK].at) });
       prows.forEach(([p, r]) => {
         const o = S.prop[p.id] || 0, c = E.propPrice(S, p, 1), maxed = o >= C.PROP_MAX, b = r.querySelector('.b1');
-        r.querySelector('.o').textContent = o; r.querySelector('.i').textContent = fmt(p.cost * C.RENT_YIELD * o * g, 1);
+        r.querySelector('.o').textContent = o; r.querySelector('.i').textContent = fmt(p.cost * C.RENT_YIELD * o * E.rentMult(S, tn()), 1);
         b.innerHTML = maxed ? t('Максимум') : t('Купить') + '<small>' + fmt(c) + '</small>'; b.disabled = !un || maxed || S.cash < c; b.className = 'buy b1' + (!b.disabled ? ' ready' : '');
       });
     }
@@ -2319,8 +2450,15 @@ function startApp() {
   function buildIpo() {
     const root = el('div');
     const p = el('div', 'panel', '<h2>' + t('Выход на биржу (IPO)') + '</h2><p>' + t('Продайте компанию и начните заново с инвесторами. Каждый инвестор даёт +2% к доходу навсегда. Города, достижения, VIP, пропуск и скины сохраняются.') + '</p><p>' + t('Инвесторов сейчас:') + ' <b id="inv">0</b> · ' + t('IPO проведено:') + ' <b id="ipos">0</b></p><p>' + t('Заработано в этой компании:') + ' <b id="run">0</b></p><p>' + t('Вы получите инвесторов:') + ' <b id="gain">0</b> ' + t('(первый нужен за 1 M)') + '</p>');
-    const go = el('button', 'cta', t('Провести IPO')); go.type = 'button'; p.appendChild(go); root.appendChild(p);
-    go.onclick = () => act(G.ipo(S));
+    const sell = el('p', 'note2 sell'); p.appendChild(sell);
+    const go = el('button', 'cta', t('Провести IPO')); go.type = 'button'; p.appendChild(go);
+    const cancel = el('button', 'ghost', t('Отмена')); cancel.type = 'button'; cancel.hidden = true; p.appendChild(cancel); root.appendChild(p);
+    let armed = 0; // до какого времени (мс) ждём подтверждения IPO
+    go.onclick = () => { // IPO необратимо: первое нажатие показывает, что продаётся, второе подтверждает
+      if (now() < armed) { armed = 0; act(G.ipo(S)); upd(); return; }
+      armed = now() + 20000; upd();
+    };
+    cancel.onclick = () => { armed = 0; upd(); };
     /* Биржа: акции и график, покупка на долю лимита, продажа пакета */
     const mp = el('div', 'panel', '<h2>' + t('Биржа') + '</h2><p class="mnote"></p><div class="mtop"></div>'); root.appendChild(mp);
     const mnote = mp.querySelector('.mnote'), mtop = mp.querySelector('.mtop'), mrows = [];
@@ -2351,7 +2489,12 @@ function startApp() {
     function upd() {
       updMarket();
       p.querySelector('#inv').textContent = S.inv; p.querySelector('#ipos').textContent = S.ipos; p.querySelector('#run').textContent = fmt(S.run);
-      const g = E.ipoGain(S); p.querySelector('#gain').textContent = g; go.disabled = g < 1; go.textContent = g < 1 ? t('Нужно заработать 1 M') : t('Провести IPO') + ' (+' + g + ')';
+      const g = E.ipoGain(S); p.querySelector('#gain').textContent = g; go.disabled = g < 1;
+      const on = now() < armed && g >= 1;
+      go.textContent = g < 1 ? t('Нужно заработать 1 M') : (on ? t('Подтвердить IPO') : t('Провести IPO')) + ' (+' + g + ')';
+      go.className = 'cta' + (on ? ' ready' : ''); cancel.hidden = !on;
+      sell.textContent = t('В продажу входят: бизнесы и персонал, недвижимость, филиалы, акции, вклад и долг, а также премиум-бизнесы и все их расширения (сейчас объектов: {n}, расширений: {k}). Открытые города сохраняются.', { n: E.premiumOwnedCount(S), k: E.premiumExpansionCount(S) });
+      sell.className = 'note2 sell' + (on ? ' warn' : '');
     }
     views.ipo = { root, upd };
   }
