@@ -17,7 +17,7 @@ import { createAds } from './ads.js';
 import { createCloud, createClaudeCloud } from './cloud.js';
 
 // Оплата и реклама идут через билинг и рекламный адаптер (src/billing.js, src/ads.js): пока тестовые.
-const VERSION = '1.7.1';
+const VERSION = '1.7.2';
 
 function makeStorage() {
   try { const s = window.localStorage; s.setItem('__t', '1'); s.removeItem('__t'); return s; } catch (e) {
@@ -387,10 +387,12 @@ export function startApp() {
   function buildShop() {
     const root = el('div');
     const bal = el('div', 'panel', '<h2>' + icon('gem', 20) + ' ' + t('Алмазы') + ': <b class="dbal">0</b></h2><p>' + t('Вторая валюта. Бесплатно: достижения +{a}, звания +{r}, недельные задания +{w}, седьмой день серии +{s}, ролики рекламы. Лутбоксов и случайных наград нет: цена и результат всегда видны заранее.', { a: C.DIA_ACH, r: C.DIA_RANK, w: C.DIA_WEEKLY, s: C.DIA_STREAK7 }) + '</p>'); root.appendChild(bal);
-    root.appendChild(el('div', 'note', '<b>' + t('Тестовый режим.') + '</b> ' + t('Платежи и реклама имитируются: деньги не списываются. Реальная оплата будет подключена только с вашего разрешения.')));
+    const liveAds = ads.mode === 'admob' && !ads.testing; // боевая реклама в приложении: ярлыки «тест» не нужны
+    const hidePacks = !!natives && billing.mode === 'test'; // в приложении без настоящих платежей пакеты алмазов не показываем
+    if (!liveAds || !hidePacks) root.appendChild(el('div', 'note', '<b>' + t('Тестовый режим.') + '</b> ' + t('Платежи и реклама имитируются: деньги не списываются. Реальная оплата будет подключена только с вашего разрешения.')));
     root.appendChild(sec(t('Бесплатно'))); const l0 = el('div', 'list'); root.appendChild(l0);
-    const mkAd = (title, desc) => { const r = el('div', 'row', '<div><h3>' + title + ' <span class="price">' + t('тест') + '</span></h3><p>' + desc + '</p><p class="ads"></p></div><button class="buy" type="button"></button>'); l0.appendChild(r); return r; };
-    const adRow = mkAd(t('Реклама за награду'), t('Доход ×2 на 30 минут. Ролик имитируется таймером на 5 секунд.'));
+    const mkAd = (title, desc) => { const r = el('div', 'row', '<div><h3>' + title + (liveAds ? '' : ' <span class="price">' + t('тест') + '</span>') + '</h3><p>' + desc + '</p><p class="ads"></p></div><button class="buy" type="button"></button>'); l0.appendChild(r); return r; };
+    const adRow = mkAd(t('Реклама за награду'), (liveAds ? t('Доход ×2 на 30 минут за просмотр ролика.') : t('Доход ×2 на 30 минут. Ролик имитируется таймером на 5 секунд.')));
     const adRow2 = mkAd(t('Реклама за алмазы'), t('Получить {n} алмаза за ролик. Не больше {m} в день.', { n: C.DIA_AD, m: C.DIA_AD_PER_DAY }));
     let adBusy = 0, adKind = '';
     function watch(kind) {
@@ -419,8 +421,11 @@ export function startApp() {
       r.querySelector('.buy').onclick = () => { const x = G.buySkinWithDiamonds(S, s.id); toast(msgOf(x)); sound.play(x.ok ? 'buy' : 'error'); applySkin(); tick(true); };
       l2.appendChild(r); srows.push([s, r]);
     });
-    root.appendChild(sec(t('Пакеты алмазов (тест)'))); const l3 = el('div', 'list'); root.appendChild(l3);
+    if (hidePacks) root.appendChild(el('div', 'note', t('Покупка алмазов появится позже. Все алмазы пока можно получить бесплатно.')));
+    else root.appendChild(sec(t('Пакеты алмазов (тест)')));
+    const l3 = el('div', 'list'); if (!hidePacks) root.appendChild(l3);
     C.PACKS.forEach((p) => {
+      if (hidePacks) return;
       const r = el('div', 'row', '<div><h3>' + icon('gem', 16) + ' ' + t('{n} алмазов', { n: p.dia }) + '</h3><p>' + t('Тестовая покупка: деньги не списываются') + '</p></div><button class="buy" type="button"><span class="price">' + p.price + '</span><small>' + t('тест') + '</small></button>');
       r.querySelector('.buy').onclick = () => confirmPack(p); l3.appendChild(r);
     });
