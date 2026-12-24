@@ -159,3 +159,11 @@ body{background:radial-gradient(120% 60% at 50% -10%,color-mix(in srgb,var(--acc
 .tabs button[aria-selected="true"]{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 20%,transparent),color-mix(in srgb,var(--accent) 8%,transparent))}
 .seg button{border-radius:12px;border:0;box-shadow:var(--shadow)}
 .seg button[aria-pressed="true"]{background:linear-gradient(160deg,var(--g1),var(--g2));color:var(--accent-ink)}
+.city .shd{fill:rgba(10,20,50,.22)}
+.city .shopf{fill:rgba(190,235,255,.85)}
+.city .smoke{fill:rgba(255,255,255,.7);animation:smoke 3.2s ease-out infinite}.city .smoke.s1{animation-delay:1.4s}
+.city .flame{fill:#ffb84a;animation:blink .35s ease-in-out infinite}
+.city .glowp{fill:#fff3b0;animation:blink 2.2s ease-in-out infinite}
+.city .tree{opacity:.95}
+@keyframes smoke{0%{transform:translate(0,0) scale(.6);opacity:.8}100%{transform:translate(5px,-14px) scale(1.7);opacity:0}}
+@media (prefers-reduced-motion:reduce){.city .smoke,.city .flame,.city .glowp{animation:none}}
