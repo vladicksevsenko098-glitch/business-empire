@@ -13,6 +13,7 @@ import * as M from './market.js';
 import * as N from './news.js';
 import * as WM from './worldmap.js';
 import { createBilling, BILLING_MODE } from './billing.js';
+import { renderCity, citySig } from './city.js';
 import { createAds } from './ads.js';
 import { createCloud, createClaudeCloud } from './cloud.js';
 
@@ -80,6 +81,7 @@ export function startApp() {
   /* ---- Бизнесы ---- */
   function buildBiz() {
     const root = el('div'), tools = el('div', 'tools', t('Покупка:') + ' '), seg = el('div', 'seg');
+    const hero = el('div', 'hero'); root.appendChild(hero); let heroSig = '';
     [1, 10, 100, 'max'].forEach((q) => { const b = el('button', '', q === 'max' ? t('Макс') : '×' + q); b.type = 'button'; b.onclick = () => { qty = q; upd(); }; b.dataset.q = q; seg.appendChild(b); });
     tools.appendChild(seg); tools.appendChild(el('span', '', t('Без менеджера бизнес даёт 50% дохода. Доход показан чистый: после зарплат, обслуживания и налога'))); root.appendChild(tools);
     const list = el('div', 'list'); root.appendChild(list); const rows = [];
@@ -130,6 +132,7 @@ export function startApp() {
     }
     function upd() {
       updPremium();
+      { const sg = citySig(S, C); if (sg !== heroSig) { heroSig = sg; hero.innerHTML = renderCity(S, C); const sv = hero.querySelector('svg'); if (sv) sv.setAttribute('aria-label', t('Ваш город: каждый купленный бизнес — здание')); } }
       const vis = E.visibleCount(S);
       teaser.textContent = vis < C.VENTURES.length ? t('Ещё бизнесов: {n}. Новые откроются, когда вы купите самые дорогие из доступных.', { n: C.VENTURES.length - vis }) : t('Все бизнесы открыты.');
       [].forEach.call(seg.children, (b) => b.setAttribute('aria-pressed', String(b.dataset.q) === String(qty)));

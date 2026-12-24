@@ -186,6 +186,7 @@ export const EN = {
   'Алмазы': 'Diamonds',
   'Вторая валюта. Бесплатно: достижения +{a}, звания +{r}, недельные задания +{w}, седьмой день серии +{s}, ролики рекламы. Лутбоксов и случайных наград нет: цена и результат всегда видны заранее.': 'The second currency. Free sources: achievements +{a}, ranks +{r}, weekly tasks +{w}, day 7 of a streak +{s}, rewarded ads. No loot boxes or random rewards: price and result are always shown up front.',
   'Тестовый режим.': 'Test mode.',
+  'Ваш город: каждый купленный бизнес — здание': 'Your city: every business you buy is a building',
   'Платежи и реклама имитируются: деньги не списываются. Реальная оплата будет подключена только с вашего разрешения.': 'Payments and ads are simulated: no money is charged. Real payments will be enabled only with your permission.',
   'тест': 'test',
   'Реклама за алмазы': 'Ad for diamonds',
