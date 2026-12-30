@@ -1,7 +1,9 @@
 // Состояние игры и сохранения: версия формата, контрольная сумма, резервная копия, миграция старых сохранений.
 import { initMarket } from './market.js';
-import { MAX_RECEIPTS, PREMIUM, PREMIUM_EXPANSIONS, CITIES, VENTURES, BRANCH_MAX, STOCKS, STOCK_MIN_X, STOCK_MAX_X, STOCK_HISTORY, SAVE_VERSION, SAVE_KEY, MAX_NUM, RIVAL_START, HISTORY_POINTS, TASK_DEFS } from './config.js';
+import * as NL from './north.js';
+import { MAX_RECEIPTS, PREMIUM, PREMIUM_EXPANSIONS, CITIES, VENTURES, BRANCH_MAX, STOCKS, STOCK_MIN_X, STOCK_MAX_X, STOCK_HISTORY, SAVE_VERSION, SAVE_KEY, MAX_NUM, RIVAL_START, HISTORY_POINTS, TASK_DEFS, LANGS, ROUTES } from './config.js';
 
+const LANG_CODES = LANGS.map((l) => l.code);
 const zeroStocks = () => Object.fromEntries(STOCKS.map((x) => [x.id, 0]));
 export function fresh(now = Date.now()) {
   return {
@@ -12,9 +14,10 @@ export function fresh(now = Date.now()) {
     stats: { bought: 0, hired: 0, events: 0, crowd: 0, deposits: 0, repaid: 0, props: 0, trades: 0, stockProfit: 0, branches: 0 }, prop: {}, br: {}, pre: {},
     stk: initMarket(now), sh: zeroStocks(), basis: zeroStocks(), rankIdx: 0,
     bank: { dep: 0, debt: 0, t: now },
-    lang: '', sound: true, tut: 0, hq: '',
+    lang: '', sound: true, calm: false, tut: 0, hq: '',
     dia: 0, offX: false, rcpt: [], adDay: { key: '', n: 0 },
     daily: { key: '', list: [] }, weekly: { key: '', list: [] }, hist: [],
+    north: null, coll: { nl: false, marks: {}, cards: {}, decor: {}, theme: 0 }, route: { id: '', t: 0, got: {} },
     t: now, maxSeen: now,
   };
 }
@@ -28,6 +31,16 @@ function sanitizeTasks(t) {
   const list = t.list.filter((x) => x && TASK_DEFS.some((d) => d.k === x.k) && Number.isFinite(x.base) && Number.isFinite(x.target) && x.target > 0)
     .map((x) => ({ k: x.k, base: Math.max(0, x.base), target: x.target, claimed: !!x.claimed }));
   return { key: t.key, list };
+}
+
+function cleanRoute(r) {
+  const o = { id: '', t: 0, got: {} };
+  if (!r || typeof r !== 'object') return o;
+  if (ROUTES.some((x) => x.id === r.id)) o.id = r.id;
+  o.t = Number.isFinite(r.t) && r.t >= 0 ? Math.min(r.t, MAX_NUM) : 0;
+  if (r.got && typeof r.got === 'object') for (const x of ROUTES) if (r.got[x.id] === 1) o.got[x.id] = 1;
+  if (o.id) o.got[o.id] = 1;
+  return o;
 }
 
 // Приводит любое сохранение к безопасному виду: без NaN, Infinity, отрицательных значений и чужих типов.
@@ -77,8 +90,11 @@ export function sanitize(raw, now = Date.now()) {
   S.offX = !!S.offX; S.rcpt = Array.isArray(S.rcpt) ? S.rcpt.filter((x) => typeof x === 'string' && x.length <= 80).slice(-MAX_RECEIPTS) : [];
   S.adDay = S.adDay && typeof S.adDay.key === 'string' && Number.isFinite(S.adDay.n) && S.adDay.n >= 0 ? { key: S.adDay.key, n: Math.floor(S.adDay.n) } : { key: '', n: 0 };
   S.sound = S.sound !== false; S.tut = Math.floor(S.tut);
-  if (S.lang !== 'ru' && S.lang !== 'en') S.lang = '';
+  if (!LANG_CODES.includes(S.lang)) S.lang = '';
+  S.north = NL.clean(S.north, now); S.coll = NL.cleanColl(S.coll, S.north); S.route = cleanRoute(S.route);
+  S.calm = S.calm === true;
   S.skin = typeof S.skin === 'string' ? S.skin : '';
+  if (S.skin === 'polar' && !S.coll.theme) S.skin = ''; // тема «Полярная ночь» — только после финала события
   S.lastDaily = typeof S.lastDaily === 'string' ? S.lastDaily : '';
   return S;
 }

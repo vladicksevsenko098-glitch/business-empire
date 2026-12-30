@@ -5,7 +5,9 @@ import * as E from './economy.js';
 import * as G from './game.js';
 import { fmt, fmtMult } from './format.js';
 import { load, save, encode, exportCode, importCode } from './state.js';
-import { t, setLang, detectLang } from './i18n.js';
+import { t, setLang, detectLang, LANG_LIST } from './i18n.js';
+import * as NL from './north.js';
+import { createNorthUI } from './northui.js';
 import { icon } from './icons.js';
 import { createSound } from './sound.js';
 import * as TUT from './tutorial.js';
@@ -17,7 +19,7 @@ import { createAds } from './ads.js';
 import { createCloud, createClaudeCloud } from './cloud.js';
 
 // Оплата и реклама идут через билинг и рекламный адаптер (src/billing.js, src/ads.js): пока тестовые.
-const VERSION = '1.7.0';
+const VERSION = '1.8.0';
 
 function makeStorage() {
   try { const s = window.localStorage; s.setItem('__t', '1'); s.removeItem('__t'); return s; } catch (e) {
@@ -37,6 +39,13 @@ export function startApp() {
   const natives = typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() ? window.Capacitor.Plugins : null;
   const billing = createBilling(BILLING_MODE, undefined, undefined, { native: natives && natives.NativePurchases, verify: (tk, pid) => cloud.verifyPurchase(tk, pid) });
   const ads = createAds();
+  // Общая блокировка рекламы для магазина и порта: два ролика одновременно не запускаются
+  let rewardOpen = false;
+  async function rewarded(strict = false) {
+    if (rewardOpen) return { ok: false, reason: 'busy' };
+    rewardOpen = true;
+    try { return await ads.showRewarded(strict); } catch (e) { return { ok: false, reason: 'failed' }; } finally { rewardOpen = false; }
+  }
   // Повторная проверка покупок, которые оплачены, но не были подтверждены сервером (нет связи и т. п.)
   async function retryPending() {
     let q = []; try { q = JSON.parse(storage.getItem('be_pending') || '[]'); } catch (e) { q = []; }
@@ -55,9 +64,15 @@ export function startApp() {
   const el = (tag, c, h) => { const e = document.createElement(tag); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
   const sec = (txt) => el('h2', 'sec', txt);
   const msgOf = (r) => (r && r.msg ? t(r.msg, r.vars) : '');
-  let qty = 1, tab = 'biz', views = {}, tabs = $('tabs');
+  let qty = 1, tab = 'biz', views = {}, tabs = $('tabs'), citySel = 'home';
+  const persist = () => { const ok = save(storage, S, now()); tick(true); return ok; };
+  const NU = createNorthUI({ S: () => S, tn, now, el, toast, sound, persist, tick: (f) => tick(f), setTab: (id) => setTab(id), rewarded, ads, focusRow: (k) => focusRow(k), applySkin: () => applySkin() });
 
-  function applySkin() { if (S.skin) document.documentElement.setAttribute('data-skin', S.skin); else document.documentElement.removeAttribute('data-skin'); }
+  function applySkin() {
+    if (S.skin === 'polar' && !S.coll.theme) S.skin = '';
+    if (S.skin) document.documentElement.setAttribute('data-skin', S.skin); else document.documentElement.removeAttribute('data-skin');
+    document.documentElement.classList.toggle('calm', !!S.calm);
+  }
   function toast(msg) { if (!msg) return; const n = $('toast'); n.textContent = msg; n.hidden = false; n.classList.remove('in'); void n.offsetWidth; n.classList.add('in'); clearTimeout(toast.h); toast.h = setTimeout(() => { n.hidden = true; }, 3400); }
   function floatText(x, y, txt) { const f = el('div', 'float', txt); f.style.left = x + 'px'; f.style.top = y + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 900); }
   function flash(node) { node.classList.remove('flash'); void node.offsetWidth; node.classList.add('flash'); }
@@ -80,6 +95,7 @@ export function startApp() {
   /* ---- Бизнесы ---- */
   function buildBiz() {
     const root = el('div'), tools = el('div', 'tools', t('Покупка:') + ' '), seg = el('div', 'seg');
+    const hero = NU.hero(); root.appendChild(hero.root);
     [1, 10, 100, 'max'].forEach((q) => { const b = el('button', '', q === 'max' ? t('Макс') : '×' + q); b.type = 'button'; b.onclick = () => { qty = q; upd(); }; b.dataset.q = q; seg.appendChild(b); });
     tools.appendChild(seg); tools.appendChild(el('span', '', t('Без менеджера бизнес даёт 50% дохода. Доход показан чистый: после зарплат, обслуживания и налога'))); root.appendChild(tools);
     const list = el('div', 'list'); root.appendChild(list); const rows = [];
@@ -88,7 +104,7 @@ export function startApp() {
       r.querySelector('.b1').onclick = () => { const n = qty === 'max' ? E.maxAffordable(S, v) : qty; act(G.buyVenture(S, v.id, n), r); };
       r.querySelector('.bm').onclick = () => act(G.hireManager(S, v.id), r);
       r.querySelector('.bs').onclick = () => act(G.hireStaff(S, v.id), r);
-      list.appendChild(r); rows.push([v, r]);
+      r.dataset.row = 'v:' + v.id; list.appendChild(r); rows.push([v, r]);
     });
     const teaser = el('div', 'note'); root.appendChild(teaser);
     /* Премиум-бизнесы */
@@ -103,7 +119,7 @@ export function startApp() {
         const res = G.buyPremium(S, p.id, r._lv); if (res.ok) r._lock = now() + 800;
         act(res, r);
       };
-      plist.appendChild(r); prem.push([p, r]);
+      r.dataset.row = 'pr:' + p.id; plist.appendChild(r); prem.push([p, r]);
     });
     function updPremium() {
       const rk = E.rankIndex(S);
@@ -151,7 +167,7 @@ export function startApp() {
         else { bs.innerHTML = t('Персонал') + ' ' + l + '/' + C.STAFF_MAX + ' (' + t('+20% дохода, зарплата 4%') + ') · ' + fmt(sc); bs.disabled = !(o > 0 && S.cash >= sc); bs.className = 'buy bs' + (!bs.disabled ? ' ready' : ''); }
       });
     }
-    views.biz = { root, upd };
+    views.biz = { root, upd: () => { upd(); hero.upd(); } };
   }
 
   /* ---- Финансы ---- */
@@ -166,13 +182,15 @@ export function startApp() {
     const bWd = mk(t('Снять вклад'), () => bact(G.bankWithdraw(S, tn())));
     const bLoan = mk(t('Взять кредит'), () => bact(G.bankBorrow(S, tn())));
     const bRep = mk(t('Погасить долг'), () => bact(G.bankRepay(S, tn())));
+    const rep = NU.report(); root.appendChild(rep.root);
     const st = el('div', 'panel', '<h2>' + t('Статистика') + '</h2><div class="stats"></div>'); root.appendChild(st);
     const line = (a, b, c) => '<div class="frow' + (c ? ' ' + c : '') + '"><span>' + a + '</span><b>' + b + '</b></div>';
     function upd() {
       const b = E.breakdown(S, tn());
       p.querySelector('.fin').innerHTML = line(t('Валовый доход'), fmt(b.gross, 1)) + line(t('Зарплаты персонала'), '−' + fmt(b.salaries, 1), 'neg') + line(t('Обслуживание') + ' (' + Math.round(E.maintRate(S) * 100) + '%)', '−' + fmt(b.maint, 1), 'neg')
         + line(t('Налог') + ' (' + Math.round(E.taxRate(S) * 100) + '%)', '−' + fmt(b.tax, 1), 'neg') + (b.rent > 0 ? line(t('Аренда недвижимости'), '+' + fmt(b.rent, 1)) : '') + line(t('Чистая прибыль'), fmt(b.net, 1), 'tot')
-        + (b.prem > 0 ? line(t('в том числе премиум-бизнесы (после расходов и налога)'), fmt(b.premNet, 1)) : '');
+        + (b.prem > 0 ? line(t('в том числе премиум-бизнесы (после расходов и налога)'), fmt(b.premNet, 1)) : '')
+        + (b.route > 0 ? line(t('в том числе торговая связь (+3% отрасли)'), '+' + fmt(b.route, 1)) : '') + (b.nl ? line(t('Северное сияние: постоянный множитель'), '×1.03') : '');
       p.querySelector('.note2').textContent = t('Расходы и налог снижаются улучшениями. Общий множитель:') + ' ' + fmtMult(b.mult);
       const tt = tn(), bkv = S.bank;
       bk.querySelector('.bkinfo').innerHTML = line(t('Вклад'), fmt(bkv.dep) + ' / ' + fmt(E.depositCap(S, tt))) + line(t('Долг'), fmt(bkv.debt), bkv.debt > 0 ? 'neg' : '') + line(t('Лимит кредита'), fmt(E.loanCap(S, tt)));
@@ -183,7 +201,7 @@ export function startApp() {
       st.querySelector('.stats').innerHTML = line(t('Звание'), t(C.RANKS[E.rankIndex(S)].n)) + line(t('Заработано за всё время'), fmt(S.total)) + line(t('Заработано в этой компании'), fmt(S.run))
         + line(t('Куплено бизнесов'), fmt(S.stats.bought)) + line(t('Нанято сотрудников'), fmt(S.stats.hired)) + line(t('Нажатий «Работать»'), fmt(S.clicks)) + line(t('Решений по событиям'), fmt(S.stats.events)) + line(t('IPO проведено'), S.ipos);
     }
-    views.fin = { root, upd };
+    views.fin = { root, upd: () => { upd(); rep.upd(); } };
   }
 
   /* ---- Улучшения ---- */
@@ -191,7 +209,7 @@ export function startApp() {
     const root = el('div'), list = el('div', 'list'); root.appendChild(list); const rows = [];
     C.UPGRADES.forEach((u) => {
       const r = el('div', 'row', '<div><h3>' + t(u.n) + '</h3><p>' + t(u.d) + '</p></div><button class="buy" type="button"></button>');
-      r.querySelector('.buy').onclick = () => act(G.buyUpgrade(S, u.id), r); list.appendChild(r); rows.push([u, r]);
+      r.querySelector('.buy').onclick = () => act(G.buyUpgrade(S, u.id), r); r.dataset.row = 'u:' + u.id; list.appendChild(r); rows.push([u, r]);
     });
     function upd() {
       rows.forEach(([u, r]) => { const b = r.querySelector('.buy'), had = S.ups[u.id]; r.classList.toggle('done', !!had);
@@ -209,7 +227,7 @@ export function startApp() {
     const sv = '<svg class="wmap" viewBox="' + [WM.VIEW.x, WM.VIEW.y, WM.VIEW.w, WM.VIEW.h].join(' ') + '" role="img" aria-label="' + t('Карта городов') + '"><path class="land" d="' + WM.landPath() + '"/>';
     const mapBox = el('div', 'mapbox', sv + '</svg>'); root.appendChild(mapBox);
     const svg = mapBox.querySelector('svg'), NS = 'http://www.w3.org/2000/svg', marks = {};
-    let sel = C.HOME.id;
+    let sel = citySel === 'home' || C.CITIES.some((c) => c.id === citySel) ? citySel : C.HOME.id;
     [C.HOME].concat(C.CITIES).forEach((c) => {
       const [x, y] = WM.projectCity(c), g = document.createElementNS(NS, 'g'); g.setAttribute('class', c.id === 'home' ? 'city home' : 'city'); g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', t(c.n));
       g.innerHTML = '<circle class="hit" cx="' + x + '" cy="' + y + '" r="9"/><circle class="ring" cx="' + x + '" cy="' + y + '" r="5.5"/><circle class="dot" cx="' + x + '" cy="' + y + '" r="3"/>';
@@ -220,7 +238,7 @@ export function startApp() {
     [C.HOME].concat(C.CITIES).forEach((c) => { const b = el('button', 'chip', t(c.n)); b.type = 'button'; b.dataset.id = c.id; b.onclick = () => select(c.id); chips.appendChild(b); });
     const panel = el('div', 'panel cpanel'); root.appendChild(panel);
     let brRows = [], headBtns = null;
-    function select(id) { sel = id; renderPanel(); upd(); }
+    function select(id) { sel = id; citySel = id; renderPanel(); upd(); }
     function renderPanel() {
       if (sel === 'home') {
         panel.innerHTML = '<h2>' + icon('t_city', 20) + ' ' + t(C.HOME.n) + '</h2><p>' + t('Здесь началась ваша империя: главные бизнесы работают отсюда. Города на карте добавляют к ним множитель дохода и филиалы.') + '</p><p class="hmst"></p><button class="buy ready hb" type="button">' + t('К бизнесам') + '</button>';
@@ -258,13 +276,14 @@ export function startApp() {
       });
     }
     renderPanel();
+    const rt = NU.routes(); root.appendChild(rt.root);
     root.appendChild(sec(t('Недвижимость')));
     const pnote = el('div', 'note'); root.appendChild(pnote);
     const plist = el('div', 'list'); root.appendChild(plist); const prows = [];
     C.PROPERTIES.forEach((p) => {
       const r = el('div', 'row v', '<div class="ico">' + icon('estate', 26) + '</div><div><h3>' + t(p.n) + '</h3><p>' + t('Куплено:') + ' <span class="n o">0</span>/' + C.PROP_MAX + ' · ' + t('аренда') + ' <span class="n i">0</span>' + t('/сек') + '</p></div><button class="buy b1" type="button"></button>');
       r.querySelector('.b1').onclick = () => act(G.buyProperty(S, p.id, 1), r);
-      plist.appendChild(r); prows.push([p, r]);
+      r.dataset.row = 'p:' + p.id; plist.appendChild(r); prows.push([p, r]);
     });
     const upd0 = upd;
     function updProp() {
@@ -276,7 +295,7 @@ export function startApp() {
         b.innerHTML = maxed ? t('Максимум') : t('Купить') + '<small>' + fmt(c) + '</small>'; b.disabled = !un || maxed || S.cash < c; b.className = 'buy b1' + (!b.disabled ? ' ready' : '');
       });
     }
-    views.city = { root, upd: () => { upd0(); updProp(); } };
+    views.city = { root, upd: () => { upd0(); updProp(); rt.upd(); }, select };
   }
 
   /* ---- Цели ---- */
@@ -284,6 +303,7 @@ export function startApp() {
     const root = el('div');
     const dp = el('div', 'panel', '<h2>' + t('Ежедневная награда') + '</h2><p class="ds"></p>'), db = el('button', 'cta', t('Забрать')); db.type = 'button'; dp.appendChild(db); root.appendChild(dp);
     db.onclick = () => { const r = G.claimDaily(S, tn()); if (r.ok) { toast(t('Награда: +') + fmt(r.amount)); sound.play('ok'); } else toast(msgOf(r)); tick(true); };
+    const nlc = NU.collection(); root.appendChild(nlc.root);
     const rp = el('div', 'panel', '<h2>' + t('Соперник: Корпорация «Омега»') + '</h2><p>' + t('Конкурент растёт вслед за вами. Поглотите его, и ваш доход вырастет ×1.3 навсегда.') + '</p><div class="race"><span>' + t('Вы') + '</span><div class="track"><i class="me"></i></div><b class="mv"></b><span>' + t('Омега') + '</span><div class="track r"><i class="rv"></i></div><b class="ov"></b></div>');
     const rb = el('button', 'cta', t('Поглотить')); rb.type = 'button'; rp.appendChild(rb); root.appendChild(rp);
     rb.onclick = () => act(G.acquireRival(S));
@@ -315,6 +335,7 @@ export function startApp() {
     const al = el('div', 'list'); root.appendChild(al); const arows = [];
     C.ACHIEVEMENTS.forEach((a) => { const r = el('div', 'row', '<div><h3>' + t(a.n) + '</h3><p>' + t(a.d) + '</p></div><span class="n st"></span>'); al.appendChild(r); arows.push([a, r]); });
     function upd() {
+      nlc.upd();
       const tt = tn(), can = G.canClaimDaily(S, tt);
       const key = S.daily.key + '|' + S.weekly.key + '|' + S.daily.list.length + '|' + S.weekly.list.length; if (key !== tasksKey) { tasksKey = key; renderTasks(); } else updTasks();
       dp.querySelector('.ds').innerHTML = can
@@ -387,10 +408,12 @@ export function startApp() {
   function buildShop() {
     const root = el('div');
     const bal = el('div', 'panel', '<h2>' + icon('gem', 20) + ' ' + t('Алмазы') + ': <b class="dbal">0</b></h2><p>' + t('Вторая валюта. Бесплатно: достижения +{a}, звания +{r}, недельные задания +{w}, седьмой день серии +{s}, ролики рекламы. Лутбоксов и случайных наград нет: цена и результат всегда видны заранее.', { a: C.DIA_ACH, r: C.DIA_RANK, w: C.DIA_WEEKLY, s: C.DIA_STREAK7 }) + '</p>'); root.appendChild(bal);
-    root.appendChild(el('div', 'note', '<b>' + t('Тестовый режим.') + '</b> ' + t('Платежи и реклама имитируются: деньги не списываются. Реальная оплата будет подключена только с вашего разрешения.')));
+    const liveAds = ads.mode === 'admob' && !ads.testing; // боевая реклама в приложении: ярлыки «тест» не нужны
+    const hidePacks = !!natives && billing.mode === 'test'; // в приложении без настоящих платежей пакеты алмазов не показываем
+    if (!liveAds || !hidePacks) root.appendChild(el('div', 'note', '<b>' + t('Тестовый режим.') + '</b> ' + t('Платежи и реклама имитируются: деньги не списываются. Реальная оплата будет подключена только с вашего разрешения.')));
     root.appendChild(sec(t('Бесплатно'))); const l0 = el('div', 'list'); root.appendChild(l0);
-    const mkAd = (title, desc) => { const r = el('div', 'row', '<div><h3>' + title + ' <span class="price">' + t('тест') + '</span></h3><p>' + desc + '</p><p class="ads"></p></div><button class="buy" type="button"></button>'); l0.appendChild(r); return r; };
-    const adRow = mkAd(t('Реклама за награду'), t('Доход ×2 на 30 минут. Ролик имитируется таймером на 5 секунд.'));
+    const mkAd = (title, desc) => { const r = el('div', 'row', '<div><h3>' + title + (liveAds ? '' : ' <span class="price">' + t('тест') + '</span>') + '</h3><p>' + desc + '</p><p class="ads"></p></div><button class="buy" type="button"></button>'); l0.appendChild(r); return r; };
+    const adRow = mkAd(t('Реклама за награду'), (liveAds ? t('Доход ×2 на 30 минут за просмотр ролика.') : t('Доход ×2 на 30 минут. Ролик имитируется таймером на 5 секунд.')));
     const adRow2 = mkAd(t('Реклама за алмазы'), t('Получить {n} алмаза за ролик. Не больше {m} в день.', { n: C.DIA_AD, m: C.DIA_AD_PER_DAY }));
     let adBusy = 0, adKind = '';
     function watch(kind) {
@@ -398,7 +421,7 @@ export function startApp() {
       if (kind === 'dia' && S.adDay.key === G.dateKey(tn()) && S.adDay.n >= C.DIA_AD_PER_DAY) { toast(t('На сегодня ролики за алмазы закончились')); return; }
       adBusy = 5; adKind = kind; upd();
       const iv = setInterval(() => { if (adBusy > 1) { adBusy--; upd(); } }, 1000);
-      ads.showRewarded().then((r) => {
+      rewarded().then((r) => {
         clearInterval(iv); adBusy = 0;
         if (r.ok) { const x = kind === 'dia' ? G.finishAdDiamonds(S, tn()) : G.finishAd(S, tn()); toast(msgOf(x)); sound.play(x.ok ? 'ok' : 'error'); } else toast(t('Реклама недоступна'));
         tick(true);
@@ -419,8 +442,11 @@ export function startApp() {
       r.querySelector('.buy').onclick = () => { const x = G.buySkinWithDiamonds(S, s.id); toast(msgOf(x)); sound.play(x.ok ? 'buy' : 'error'); applySkin(); tick(true); };
       l2.appendChild(r); srows.push([s, r]);
     });
-    root.appendChild(sec(t('Пакеты алмазов (тест)'))); const l3 = el('div', 'list'); root.appendChild(l3);
+    if (hidePacks) root.appendChild(el('div', 'note', t('Покупка алмазов появится позже. Все алмазы пока можно получить бесплатно.')));
+    else root.appendChild(sec(t('Пакеты алмазов (тест)')));
+    const l3 = el('div', 'list'); if (!hidePacks) root.appendChild(l3);
     C.PACKS.forEach((p) => {
+      if (hidePacks) return;
       const r = el('div', 'row', '<div><h3>' + icon('gem', 16) + ' ' + t('{n} алмазов', { n: p.dia }) + '</h3><p>' + t('Тестовая покупка: деньги не списываются') + '</p></div><button class="buy" type="button"><span class="price">' + p.price + '</span><small>' + t('тест') + '</small></button>');
       r.querySelector('.buy').onclick = () => confirmPack(p); l3.appendChild(r);
     });
@@ -464,9 +490,24 @@ export function startApp() {
   function buildSet() {
     const root = el('div');
     const p = el('div', 'panel', '<h2>' + t('Настройки') + '</h2>'); root.appendChild(p);
-    const lg = el('div', 'setrow', '<span>' + t('Язык') + '</span>'), seg = el('div', 'seg');
-    [['ru', 'Русский'], ['en', 'English']].forEach(([code, name]) => { const b = el('button', '', name); b.type = 'button'; b.dataset.l = code; b.onclick = () => { S.lang = code; setLang(code); rebuild(); }; seg.appendChild(b); });
-    lg.appendChild(seg); p.appendChild(lg);
+    const lg = el('div', 'panel langs', '<h2>' + t('Язык') + '</h2>'), lq = el('input'), ll = el('div', 'langlist'); let langSig = '';
+    lq.type = 'search'; lq.placeholder = t('Поиск языка'); lq.setAttribute('aria-label', t('Поиск языка')); lq.autocomplete = 'off'; lq.className = 'langq';
+    lg.appendChild(lq); lg.appendChild(ll); root.appendChild(lg);
+    function changeLang(code) { const y = window.scrollY; S.lang = code; setLang(code); save(storage, S, now()); rebuild(); window.scrollTo(0, y); } // игра, карта и выбранное количество покупок не сбрасываются
+    function renderLangs() {
+      const key = S.lang + '|' + lq.value; if (key === langSig) return; langSig = key;
+      const f = lq.value.trim().toLowerCase(); ll.innerHTML = '';
+      LANG_LIST.filter((l) => !f || l.name.toLowerCase().includes(f) || l.code.toLowerCase().includes(f) || l.event.toLowerCase().includes(f)).forEach((l) => {
+        const b = el('button', 'lang', ''); b.type = 'button'; b.lang = l.code; b.dataset.l = l.code; b.textContent = (S.lang === l.code ? '✓ ' : '') + l.name; b.setAttribute('aria-pressed', String(S.lang === l.code));
+        b.onclick = () => changeLang(l.code); ll.appendChild(b);
+      });
+      if (!ll.children.length) ll.appendChild(el('p', 'note2', t('Язык не найден')));
+    }
+    lq.oninput = renderLangs;
+    const cm = el('div', 'setrow', '<span>' + t('Без движения') + '</span>'), cb = el('button', 'ghost', ''); cb.type = 'button';
+    cb.onclick = () => { S.calm = !S.calm; applySkin(); save(storage, S, now()); upd(); tick(true); }; cm.appendChild(cb); p.appendChild(cm);
+    const pt = el('div', 'setrow', '<span>' + t('Тема «Полярная ночь»') + '</span>'), pb = el('button', 'ghost', ''); pb.type = 'button';
+    pb.onclick = () => { if (!S.coll.theme) return; S.skin = S.skin === 'polar' ? '' : 'polar'; applySkin(); save(storage, S, now()); upd(); }; pt.appendChild(pb); p.appendChild(pt);
     const sd = el('div', 'setrow', '<span>' + t('Звук') + '</span>'), sb = el('button', 'ghost', ''); sb.type = 'button';
     sb.onclick = () => { S.sound = !S.sound; sound.setEnabled(S.sound); if (S.sound) sound.play('ok'); upd(); }; sd.appendChild(sb); p.appendChild(sd);
     const td = el('div', 'setrow', '<span>' + t('Обучение') + '</span>'), tb = el('button', 'ghost', t('Пройти заново')); tb.type = 'button';
@@ -541,7 +582,7 @@ export function startApp() {
     bk.appendChild(ta); bk.appendChild(bx); bk.appendChild(bi); root.appendChild(bk);
     root.appendChild(el('p', 'note2', t('Версия') + ' ' + VERSION));
     function upd() {
-      [].forEach.call(seg.children, (b) => b.setAttribute('aria-pressed', String(b.dataset.l === S.lang)));
+      renderLangs(); cb.textContent = S.calm ? t('Включено') : t('Выключено'); pt.hidden = !S.coll.theme; pb.textContent = S.skin === 'polar' ? t('Включена') : t('Включить');
       sb.textContent = S.sound ? t('Включён') : t('Выключен');
       clOut.hidden = cloud.signedIn; clIn.hidden = !cloud.signedIn; who.textContent = t('Аккаунт') + ': ' + cloud.email; bOff.hidden = cloud.kind === 'claude'; st.hidden = !(cloudNote || (cloudHold && cloud.signedIn)); st.textContent = cloudNote + (cloudHold && cloud.signedIn ? ' ' + t('Автосохранение на паузе: выберите прогресс кнопкой «Загрузить из облака».') : '');
       [bIn, bUp, bPush, bPull].forEach((x) => { x.disabled = cloudBusy; });
@@ -571,7 +612,7 @@ export function startApp() {
     TABS.forEach(([id, name]) => {
       const b = el('button', '', icon(TAB_ICON[id], 22) + '<span>' + t(name) + '</span>'); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.id = id; b.onclick = () => { sound.play('click'); setTab(id); }; tabs.appendChild(b);
     });
-    buildBiz(); buildFin(); buildUp(); buildCity(); buildGoal(); buildIpo(); buildShop(); buildSet();
+    NU.reset(); buildBiz(); buildFin(); buildUp(); buildCity(); buildGoal(); buildIpo(); buildShop(); buildSet(); views.north = NU.view();
     setTab(tab); renderTutorial(); tick(true);
   }
   $('gear').innerHTML = icon('gear', 22); $('diaIc').innerHTML = icon('gem', 14);
@@ -646,11 +687,19 @@ export function startApp() {
   }
   setInterval(newsTick, 8000); setTimeout(newsTick, 800);
 
+  // Переход к строке из отчёта управляющего: ничего не покупает, только открывает нужную вкладку и подсвечивает строку
+  function focusRow(key) {
+    const k = String(key || ''), kind = k.split(':')[0];
+    if (kind === 'v' || kind === 'pr') setTab('biz'); else if (kind === 'u') setTab('up'); else { setTab('city'); const cid = kind === 'c' ? k.split(':')[1] : kind === 'b' ? k.split(':')[1] : ''; if (cid && views.city.select) views.city.select(cid); }
+    setTimeout(() => { const r = document.querySelector('[data-row="' + k.replace(/"/g, '') + '"]'); if (r) { r.scrollIntoView({ block: 'center', behavior: 'smooth' }); flash(r); } }, 60);
+  }
+  document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('paused', document.hidden)); // скрытый экран не анимируется
+
   /* ---- Запуск ---- */
   const off = G.applyOffline(S, now());
   applySkin();
   const h = (location.hash || '').slice(1);
-  tab = ['biz', 'fin', 'up', 'city', 'goal', 'ipo', 'shop', 'set'].includes(h) ? h : 'biz';
+  tab = ['biz', 'fin', 'up', 'city', 'goal', 'ipo', 'shop', 'set', 'north'].includes(h) ? h : 'biz';
   rebuild();
   if (loaded.source === 'backup') setTimeout(() => toast(t('Основное сохранение повреждено: восстановлено из резервной копии')), 400);
   if (off.rollback) setTimeout(() => toast(t('Часы устройства отстают от последней игры: офлайн-награда не начислена')), 900);

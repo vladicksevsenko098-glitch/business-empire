@@ -122,3 +122,98 @@ h2.sec{font:700 13px var(--display);margin:14px 0 8px;color:var(--muted)}
 #diaLine{display:flex;align-items:center;gap:4px}
 @media (max-width:380px){.tabs{padding-left:2px;padding-right:2px}.tabs button{font-size:9.5px;padding:6px 0;gap:1px}}
 .sell.warn{color:var(--bad);font-weight:600}.row.prem{grid-template-columns:40px minmax(0,1fr)}.row.prem .b1{grid-column:1/-1}.row.prem .pcat{color:var(--gold);font-weight:700}.row.prem .pcond{font-size:.85em}.row.prem .pnx{font-size:.85em}
+
+/* ---- Северное сияние (1.8) ---- */
+.npanel{background:linear-gradient(160deg,#0b2038,#12485f 70%,#146b68);border-radius:16px;overflow:hidden;margin:0 0 12px;color:#effcff;box-shadow:0 6px 20px rgba(8,30,50,.28)}
+.npanel[hidden]{display:none}
+.nscene{height:150px;background:#081733}
+.nscene .portsvg{display:block;width:100%;height:150px}
+.nbody{padding:12px 14px 14px}
+.nbody h2,.north h2.sec{color:#fff;margin:2px 0 6px;font:700 18px var(--display)}
+.north h2.sec{color:var(--ink);font-size:15px;margin:16px 2px 8px}
+.nk{letter-spacing:.8px;color:#99f2de;font-weight:700;font-size:11px}
+.nline,.ntext{margin:8px 0;line-height:1.5;font-size:14px}
+.nbody .nline{color:#d9f3ff}
+.ntext{color:var(--ink)}.north .nline{color:var(--ink)}
+.north .npanel .nline{color:#d9f3ff}
+.nwarn{margin:8px 0;padding:10px;border-radius:10px;background:var(--gold-bg);border:1px solid var(--gold);color:var(--ink);font-size:13px}
+.nroutes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+.nroutes.big{grid-template-columns:1fr;gap:8px}
+.nroute{display:grid;grid-template-columns:auto 1fr auto auto;gap:2px 8px;align-items:center;min-height:48px;padding:8px 10px;border:1px solid rgba(255,255,255,.28);border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;text-align:left}
+.nroutes:not(.big) .nroute{grid-template-columns:auto 1fr;grid-template-areas:"i n" "p g";padding:8px}
+.nroutes:not(.big) .ni{grid-area:i}.nroutes:not(.big) .nn{grid-area:n;font-size:13px}.nroutes:not(.big) .np{grid-area:p;font-size:12px;opacity:.85}.nroutes:not(.big) .ng{grid-area:g;justify-self:end}
+.north .nroute{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.nroute.rec{border-color:#ffd166;box-shadow:inset 0 0 0 1px #ffd166}
+.nroute .ng{font-weight:800;color:#ffd166;font-variant-numeric:tabular-nums}.north .nroute .ng{color:var(--accent)}
+.nroute .nw{grid-column:1/-1;font-weight:600;font-size:12px;color:var(--muted);white-space:normal}
+.nroute.off{opacity:.62}
+.ncta,.nopen,.nad,.nretry{display:block;width:100%;min-height:44px;margin:8px 0;padding:10px 14px;border:0;border-radius:12px;font:inherit;font-weight:800;background:linear-gradient(135deg,#087567,#1aa08a);color:#fff;cursor:pointer}
+.ncta.sm{min-height:44px;width:auto;margin:8px 0 0}
+.nopen{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3)}
+.nad{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.nretry{background:var(--bad)}
+.ncta:disabled,.nad:disabled{opacity:.5;cursor:not-allowed}
+.nghost{min-height:44px;padding:8px 14px;border:1px solid rgba(255,255,255,.35);background:none;color:inherit;border-radius:10px;font:inherit;font-weight:700;margin:6px 6px 0 0}
+.nrow .nghost{color:var(--accent);border-color:var(--line);margin:0}
+.nback{min-height:44px;border:0;background:none;color:var(--accent);font:inherit;font-weight:800;padding:0 4px;margin:0 0 4px}
+.north progress{width:100%;height:10px;accent-color:#36dfba;margin:6px 0}
+.ntasks .ntask,.ntask{margin:4px 2px;font-size:14px}.ntask.ok{color:var(--accent);font-weight:700}
+.ncon{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+.ncon.act{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.ncon h3,.nrow h3{margin:0 0 4px;font:700 14px/1.25 var(--display)}.ncon p,.nrow p{margin:2px 0;color:var(--muted);font-size:13px}
+.ncon .nt{color:var(--ink);font-weight:700}
+.nrow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0}
+.nrow.got{border-color:var(--accent)}
+.nsub{font-weight:800;margin:12px 0 4px;color:var(--ink)}
+.nrt{grid-template-columns:minmax(0,1fr) auto}.nrt.cur{border-color:var(--accent)}.nrs{font-size:12px;color:var(--muted);margin:2px 0}
+.nbest{margin:6px 0}
+.langq{width:100%;box-sizing:border-box;min-height:44px;padding:8px 10px;margin:6px 0;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.langlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:300px;overflow:auto}
+.lang{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;text-align:left;overflow-wrap:anywhere}
+.lang[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.buy,.cta,.ghost,.lang,.row .buy{min-height:44px}
+.buy small,.cta small{white-space:normal}
+.row h3,.nrow h3,.ncon h3,.panel h2{overflow-wrap:anywhere;hyphens:auto}
+.row .buy,.nrow button{white-space:normal}
+/* анимации порта */
+.portsvg .aur{animation:aur 11s ease-in-out infinite alternate}.portsvg .a2{animation-duration:15s;animation-delay:-4s}
+@keyframes aur{from{transform:translateX(-14px);opacity:.55}to{transform:translateX(16px);opacity:.95}}
+.portsvg .starp{animation:tw 4s ease-in-out infinite}.portsvg .starp.s1{animation-delay:-1.3s}.portsvg .starp.s2{animation-delay:-2.6s}
+@keyframes tw{0%,100%{opacity:.35}50%{opacity:1}}
+.portsvg .lamp{animation:tw 3.2s ease-in-out infinite}.portsvg .lamp.l2{animation-delay:-1.4s}
+.portsvg .bulb{animation:tw 2.4s ease-in-out infinite}.portsvg .bulb.b1{animation-delay:-.8s}.portsvg .bulb.b2{animation-delay:-1.6s}
+.portsvg .lampglow{animation:tw 3s ease-in-out infinite}
+.portsvg .beam{animation:spin 8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.portsvg .hook{animation:sway 5s ease-in-out infinite;transform-origin:50% 0}
+@keyframes sway{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
+.portsvg .flag{animation:flag 2s ease-in-out infinite;transform-box:fill-box;transform-origin:left center}
+@keyframes flag{0%,100%{transform:skewY(0)}50%{transform:skewY(6deg)}}
+.portsvg .skater{animation:skate 5s ease-in-out infinite alternate}
+@keyframes skate{from{transform:translateX(-10px)}to{transform:translateX(18px)}}
+.portsvg .airship{animation:fly 46s linear infinite}
+@keyframes fly{from{transform:translate(-40px,28px)}to{transform:translate(370px,22px)}}
+.portsvg .fountain path{animation:tw 1.6s ease-in-out infinite}
+.portsvg .snow circle{fill:#fff;opacity:.85;animation:fall linear infinite}
+.portsvg .snow.s1 circle{opacity:.55}.portsvg .snow.s3 circle{opacity:1}
+@keyframes fall{to{transform:translate(8px,160px)}}
+.portsvg.go .ibk{animation:ibk 4s ease-in-out forwards}.portsvg.go .aurora{animation:aurflash 4s ease-in-out}
+@keyframes ibk{0%{transform:translateX(0)}100%{transform:translateX(120px)}}
+@keyframes aurflash{50%{filter:brightness(1.7)}}
+:root.calm .portsvg *,:root.calm .portsvg{animation:none!important}
+:root.calm .portsvg .snow{display:none}
+:root.paused .portsvg *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.portsvg *{animation:none!important}.portsvg .snow{display:none}}
+/* тема «Полярная ночь» (бесплатная награда за финал) */
+:root[data-skin="polar"]{--bg:#0a1626;--surface:#10243a;--ink:#e8f6ff;--muted:#9ab8cf;--line:#1f3b57;--accent:#36dfba;--accent-ink:#04231d;--gold:#ffd166;--gold-bg:#2b2a14;color-scheme:dark}
+.nroutes:not(.big) .nroute{gap:4px 6px;padding:8px 8px;align-items:center}
+.nroutes:not(.big) .nn{white-space:nowrap;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nroutes:not(.big) .ng{font-size:15px}
+.npanel .nscene,.npanel .nscene .portsvg{height:118px}
+.north .npanel .nscene,.north .npanel .nscene .portsvg{height:150px}
+.nroutes:not(.big) .nroute{grid-template-columns:1fr auto;grid-template-areas:"i i" "n n" "p g";justify-items:start}
+.nroutes:not(.big) .nn{white-space:normal;overflow:visible;line-height:1.2;overflow-wrap:anywhere}
+.nroutes:not(.big) .ni{grid-area:i}
+/* цели касания не меньше 44 px (требование 1.8) */
+button{min-height:44px}
+.seg button,.tools button{min-width:44px}

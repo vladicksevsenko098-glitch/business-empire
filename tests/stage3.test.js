@@ -23,6 +23,12 @@ function allKeys() {
     for (const m of src.matchAll(/\btext: '((?:[^'\\]|\\.)*)'/g)) if (RU.test(m[1])) keys.add(m[1]);
     for (const m of src.matchAll(/\[\['(?:daily|weekly)', '([^']+)'/g)) keys.add(m[1]);
   }
+  // новые модули: все русские строковые литералы в них — тексты для игрока
+  for (const f of ['north.js', 'northui.js', 'report.js', 'game.js']) {
+    const src = fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+    for (const m of src.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) if (RU.test(m[1])) keys.add(m[1].replace(/\\'/g, "'"));
+  }
+  walk(C.NORTH_CONTRACTS); walk(C.NORTH_DECOR); walk(C.ROUTES);
   return keys;
 }
 
@@ -45,7 +51,7 @@ test('i18n: t подставляет значения, переводит вло
   setLang('ru');
   assert.equal(t('Менеджер нанят: {n}', { n: 'Автомойка' }), 'Менеджер нанят: Автомойка');
   assert.equal(t('Купить'), 'Купить');
-  assert.equal(detectLang('ru-RU'), 'ru'); assert.equal(detectLang('pl-PL'), 'en'); assert.equal(detectLang(undefined), 'en');
+  assert.equal(detectLang('ru-RU'), 'ru'); assert.equal(detectLang('pl-PL'), 'pl'); assert.equal(detectLang(undefined), 'en');
 });
 test('иконки: у каждого бизнеса и вкладки есть значок; у звуков есть тоны', () => {
   for (const v of C.VENTURES) assert.ok(ICON_NAMES.includes(v.id), 'нет иконки ' + v.id);

@@ -5,6 +5,7 @@ import * as E from './economy.js';
 import { fresh } from './state.js';
 import * as T from './tasks.js';
 import * as M from './market.js';
+import * as NL from './north.js';
 
 const ok = (msg, vars) => ({ ok: true, msg, vars });
 const no = (msg, vars) => ({ ok: false, msg, vars });
@@ -50,6 +51,7 @@ export function work(S, tn) {
   const v = E.clickValue(S, tn);
   addCash(S, v);
   S.clicks++;
+  if (S.north) NL.count(S, tn, 'click');
   return v;
 }
 
@@ -59,6 +61,7 @@ export function buyVenture(S, id, n) {
   if (!spend(S, E.venturePrice(S, v, n))) return no('Не хватает денег');
   S.owned[id] = (S.owned[id] || 0) + n;
   S.stats.bought += n;
+  if (S.north) NL.count(S, trustedNow(S, Date.now()), 'deal');
   return ok();
 }
 export function hireManager(S, id) {
@@ -66,6 +69,7 @@ export function hireManager(S, id) {
   if (!v || S.mgr[id] || !(S.owned[id] > 0)) return no('Менеджер недоступен');
   if (!spend(S, E.managerPrice(v))) return no('Не хватает денег');
   S.mgr[id] = 1; S.stats.hired++;
+  if (S.north) NL.count(S, trustedNow(S, Date.now()), 'deal');
   return ok('Менеджер нанят: {n}', { n: v.n });
 }
 export function hireStaff(S, id) {
@@ -74,6 +78,7 @@ export function hireStaff(S, id) {
   if (!v || l >= C.STAFF_MAX || !(S.owned[id] > 0)) return no('Персонал недоступен');
   if (!spend(S, E.staffPrice(S, v))) return no('Не хватает денег');
   S.staff[id] = l + 1; S.stats.hired++;
+  if (S.north) NL.count(S, trustedNow(S, Date.now()), 'deal');
   return ok();
 }
 export function buyUpgrade(S, id) {
@@ -283,7 +288,7 @@ export function sellStock(S, id, fraction) { return M.sellStock(S, id, fraction)
 // Купленное за реальные деньги и настройки не сбрасываются: алмазы, VIP, автоменеджер, пропуск, скины, квитанции.
 export function resetAll(now, old) {
   const S = fresh(now);
-  if (old) { for (const k of ['lang', 'sound', 'tut', 'dia', 'offX', 'rcpt', 'perm', 'auto', 'pass', 'skins', 'skin']) S[k] = old[k]; }
+  if (old) { for (const k of ['lang', 'sound', 'calm', 'tut', 'dia', 'offX', 'rcpt', 'perm', 'auto', 'pass', 'skins', 'skin', 'north', 'coll', 'route']) S[k] = old[k]; }
   return S;
 }
 
@@ -362,4 +367,23 @@ export function claimTask(S, kind, index, tn) {
 export function sampleHistory(S, tn) {
   S.hist.push(E.ips(S, tn));
   if (S.hist.length > C.HISTORY_POINTS) S.hist.splice(0, S.hist.length - C.HISTORY_POINTS);
+}
+
+// Торговые связи (Города → Маршруты). Все линии бесплатны. Активна одна; переключение раз в 30 минут (по доверенному времени).
+export function routeWait(S, tn) { return S.route.id ? Math.max(0, S.route.t + C.ROUTE_SWITCH_MS - tn) : 0; }
+export function routeDelta(S, id, tn) { // ожидаемое изменение чистого дохода в секунду при переключении на линию id
+  const T = JSON.parse(JSON.stringify(S)); T.route = { id, t: S.route.t, got: { ...S.route.got } };
+  return E.ips(T, tn) - E.ips(S, tn);
+}
+export function activateRoute(S, id, tn) {
+  const line = C.ROUTES.find((r) => r.id === id);
+  if (!line) return no('Неизвестная линия');
+  if (S.route.id === id) return no('Эта линия уже работает');
+  const miss = E.routeNeeds(S, line);
+  if (miss.cities) return no('Сначала откройте города линии');
+  if (miss.biz) return no('Нужен бизнес этой отрасли с менеджером');
+  const w = routeWait(S, tn);
+  if (w > 0) return no('Линию можно менять раз в 30 минут', { m: Math.ceil(w / 60000) });
+  S.route.id = id; S.route.t = tn; S.route.got[id] = 1;
+  return ok('Линия включена');
 }
