@@ -376,16 +376,16 @@ export const CLOUD_AUTO_MS = 120000;
 // Настоящие ID вы получаете в AdMob; их вписывают сюда и в переменную ADMOB_APP_ID сборки.
 export const ADMOB_REWARDED_ID = 'ca-app-pub-3817311170251286/7716219663'; // рекламный блок «Вознаграждаемая» (AdMob)
 // Пока true, внутри настоящего блока показываются ТЕСТОВЫЕ объявления (безопасно для вашего аккаунта AdMob). Перед публичным выпуском поставить false.
-export const ADMOB_TEST_ADS = true; // QA-сборка 1.8: тестовые объявления. ПЕРЕД РЕЛИЗОМ поставить false (проверяет tools/release_check.mjs)
+export const ADMOB_TEST_ADS = false; // релиз: боевая реклама (для QA ставить true; проверяет tools/release_check.mjs)
 export const ADMOB_TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917'; // официальный тестовый блок Google
 
 // ---- Северное сияние (1.8): личный сезон «Порт» ----
 export const NORTH = {
   id: 'nl-2026', days: 21, goal: 40, districts: 3,
   // Окно допуска к старту (UTC). Релиз: 42 дня с фактического запуска обновления; впишите дату запуска перед публикацией.
-  openFrom: Date.UTC(2027, 0, 1), openDays: 42,
-  testOpen: true,       // QA-сборка: старт открыт всегда. В релизной сборке поставить false
-  qaAds: true,          // QA-сборка: кнопка рекламы видна и при тестовых объявлениях. В релизе false
+  openFrom: Date.UTC(2026, 11, 30), openDays: 42,
+  testOpen: false,      // релиз: старт только в окне дат openFrom…openFrom+openDays (для QA true)
+  qaAds: false,        // релиз: тестовая реклама в событии не показывается (для QA true)
   freeTrips: 3, clicksForTrip: 10, actionsForTrip: 25,
   tokenSteps: [3, 6, 10, 14],
   dayTokenMax: 14,
