@@ -94,6 +94,7 @@ export function sanitize(raw, now = Date.now()) {
   S.north = NL.clean(S.north, now); S.coll = NL.cleanColl(S.coll, S.north); S.route = cleanRoute(S.route);
   S.calm = S.calm === true;
   S.skin = typeof S.skin === 'string' ? S.skin : '';
+  if (S.skin === 'polar' && !S.coll.theme) S.skin = ''; // тема «Полярная ночь» — только после финала события
   S.lastDaily = typeof S.lastDaily === 'string' ? S.lastDaily : '';
   return S;
 }

@@ -27,7 +27,10 @@ export function normalizeLang(code) {
   if (p === 'be') return 'ru';
   return CODES.includes(p) ? p : '';
 }
-export function setLang(l) { lang = normalizeLang(l) || 'en'; setNumLang(lang); }
+export function setLang(l) {
+  lang = normalizeLang(l) || 'en'; setNumLang(lang);
+  try { if (typeof document !== 'undefined') document.documentElement.lang = lang === 'pt-BR' ? 'pt-BR' : lang; } catch (e) { /* без документа */ }
+}
 export function getLang() { return lang; }
 // Язык устройства учитывается только при первом запуске; запасной язык — английский.
 export function detectLang(nav) { return normalizeLang(nav) || 'en'; }

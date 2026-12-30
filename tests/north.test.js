@@ -190,3 +190,9 @@ test('торговые связи: офлайн-доход использует 
   const a = G.applyOffline(Object.assign(JSON.parse(JSON.stringify(S))), T0).amount; G.activateRoute(S, 'kra-ber', T0 - 3600e3); const b = G.applyOffline(S, T0).amount;
   assert.ok(b > a);
 });
+
+test('север: тема «Полярная ночь» не применяется без награды за финал', () => {
+  const bad = sanitize({ skin: 'polar' }, T0); assert.equal(bad.skin, '');
+  const S = fresh(T0); NL.start(S, T0); S.coll.theme = 1; S.skin = 'polar';
+  assert.equal(sanitize(decode(encode(S)), T0).skin, 'polar');
+});

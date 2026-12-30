@@ -214,3 +214,6 @@ h2.sec{font:700 13px var(--display);margin:14px 0 8px;color:var(--muted)}
 .nroutes:not(.big) .nroute{grid-template-columns:1fr auto;grid-template-areas:"i i" "n n" "p g";justify-items:start}
 .nroutes:not(.big) .nn{white-space:normal;overflow:visible;line-height:1.2;overflow-wrap:anywhere}
 .nroutes:not(.big) .ni{grid-area:i}
+/* цели касания не меньше 44 px (требование 1.8) */
+button{min-height:44px}
+.seg button,.tools button{min-width:44px}

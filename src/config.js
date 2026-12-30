@@ -376,7 +376,7 @@ export const CLOUD_AUTO_MS = 120000;
 // Настоящие ID вы получаете в AdMob; их вписывают сюда и в переменную ADMOB_APP_ID сборки.
 export const ADMOB_REWARDED_ID = 'ca-app-pub-3817311170251286/7716219663'; // рекламный блок «Вознаграждаемая» (AdMob)
 // Пока true, внутри настоящего блока показываются ТЕСТОВЫЕ объявления (безопасно для вашего аккаунта AdMob). Перед публичным выпуском поставить false.
-export const ADMOB_TEST_ADS = false;
+export const ADMOB_TEST_ADS = true; // QA-сборка 1.8: тестовые объявления. ПЕРЕД РЕЛИЗОМ поставить false (проверяет tools/release_check.mjs)
 export const ADMOB_TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917'; // официальный тестовый блок Google
 
 // ---- Северное сияние (1.8): личный сезон «Порт» ----
