@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const order = ['config', 'format', 'i18n', 'icons', 'sound', 'tutorial', 'economy', 'market', 'news', 'worldmap', 'billing', 'ads', 'cloud', 'state', 'tasks', 'game', 'ui', 'main'];
+const order = ['config', 'format', 'i18n_new', 'lang_pl', 'lang_uk', 'lang_de', 'lang_es', 'lang_pt', 'lang_fr', 'lang_tr', 'lang_it', 'i18n', 'icons', 'sound', 'tutorial', 'economy', 'market', 'news', 'worldmap', 'billing', 'ads', 'cloud', 'north', 'state', 'tasks', 'game', 'report', 'portscene', 'northui', 'ui', 'main'];
 let js = '';
 for (const m of order) {
   let src = fs.readFileSync(path.join(root, 'src', m + '.js'), 'utf8');

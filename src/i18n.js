@@ -1,21 +1,85 @@
-// Локализация. Ключ — русская фраза (так код читается проще), значение — английский перевод.
-// Если перевода нет, показывается русский текст; тест следит, чтобы пропусков не было.
-let lang = 'ru';
-export function setLang(l) { lang = l === 'en' ? 'en' : 'ru'; }
-export function getLang() { return lang; }
-export function detectLang(nav) { return /^(ru|uk|be)/i.test(String(nav || '')) ? 'ru' : 'en'; }
+// Локализация. Ключ — русская фраза (так код читается проще); значение — перевод.
+// Русский и английский — готовые словари. Остальные языки лежат в файлах lang_*.js как массивы, выровненные по порядку ключей EN
+// (тест проверяет: длину, пустые значения, {плейсхолдеры}, формы множественного числа и контрольную сумму списка ключей).
+// Если перевода нет, показывается английский, затем русский; тесты следят, чтобы пропусков не было.
+import { LANGS } from './config.js';
+import { setNumLang } from './format.js';
+import { EN_NEW } from './i18n_new.js';
+import { PL } from './lang_pl.js';
+import { UK } from './lang_uk.js';
+import { DE } from './lang_de.js';
+import { ES } from './lang_es.js';
+import { PT } from './lang_pt.js';
+import { FR } from './lang_fr.js';
+import { TR } from './lang_tr.js';
+import { IT } from './lang_it.js';
 
+let lang = 'ru';
+const CODES = LANGS.map((l) => l.code);
+export const LANG_LIST = LANGS;
+// Приводит код языка устройства или сохранения к одному из поддерживаемых. Региональные коды: uk-UA, pl-PL, de-AT, es-MX, pt, pt-BR.
+export function normalizeLang(code) {
+  const c = String(code || '').trim().replace('_', '-');
+  if (!c) return '';
+  if (CODES.includes(c)) return c;
+  const p = c.slice(0, 2).toLowerCase();
+  if (p === 'pt') return 'pt-BR';
+  if (p === 'be') return 'ru';
+  return CODES.includes(p) ? p : '';
+}
+export function setLang(l) { lang = normalizeLang(l) || 'en'; setNumLang(lang); }
+export function getLang() { return lang; }
+// Язык устройства учитывается только при первом запуске; запасной язык — английский.
+export function detectLang(nav) { return normalizeLang(nav) || 'en'; }
+export function langName(code) { const l = LANGS.find((x) => x.code === code); return l ? l.name : code; }
+
+// Форма множественного числа: forms — строки «один|несколько|много» (у турецкого одна форма, у европейских две).
+export function pluralIndex(code, n) {
+  n = Math.abs(Math.floor(Number(n) || 0));
+  const m10 = n % 10, m100 = n % 100;
+  if (code === 'ru' || code === 'uk') return m10 === 1 && m100 !== 11 ? 0 : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 1 : 2);
+  if (code === 'pl') return n === 1 ? 0 : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 1 : 2);
+  if (code === 'tr') return 0;
+  if (code === 'fr' || code === 'pt-BR') return n < 2 ? 0 : 1;
+  return n === 1 ? 0 : 1; // en, de, es, it
+}
+const ARRAYS = { pl: PL, uk: UK, de: DE, es: ES, 'pt-BR': PT, fr: FR, tr: TR, it: IT };
+let maps = null;
+function mapFor(code) {
+  if (!maps) maps = {};
+  if (!maps[code]) {
+    const arr = ARRAYS[code], keys = Object.keys(EN), m = {};
+    if (arr) keys.forEach((k, i) => { if (typeof arr[i] === 'string' && arr[i] !== '') m[k] = arr[i]; });
+    maps[code] = m;
+  }
+  return maps[code];
+}
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+function lookup(ru) {
+  if (lang === 'ru') return ru;
+  if (lang === 'en') return has(EN, ru) ? EN[ru] : ru;
+  const m = mapFor(lang); return has(m, ru) ? m[ru] : (has(EN, ru) ? EN[ru] : ru);
+}
 export function t(ru, vars) {
-  let s = lang === 'en' && Object.prototype.hasOwnProperty.call(EN, ru) ? EN[ru] : ru;
-  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => {
-    if (!(k in vars)) return m;
-    const v = vars[k];
-    return lang === 'en' && typeof v === 'string' && Object.prototype.hasOwnProperty.call(EN, v) ? EN[v] : String(v);
-  });
+  let s = lookup(ru);
+  if (vars) {
+    s = s.replace(/\{(\w+)((?:\|[^|{}]*)+)\}/g, (m, k, f) => { // {n|рейс|рейса|рейсов}
+      if (!(k in vars)) return m;
+      const forms = f.slice(1).split('|'); return forms[Math.min(pluralIndex(lang, vars[k]), forms.length - 1)];
+    });
+    s = s.replace(/\{(\w+)\}/g, (m, k) => {
+      if (!(k in vars)) return m;
+      const v = vars[k];
+      return typeof v === 'string' && lang !== 'ru' && has(EN, v) ? lookup(v) : String(v);
+    });
+  }
   return s;
 }
+// Для тестов и проверок: ключи в порядке словарей
+export function keyList() { return Object.keys(EN); }
+export function translationsFor(code) { return ARRAYS[code] || null; }
 
-export const EN = {
+const EN_BASE = {
   // бизнесы
   'Ларёк с кофе': 'Coffee Stand', 'Магазин у дома': 'Corner Store', 'Парикмахерская': 'Barbershop', 'Кафе-пекарня': 'Bakery Café', 'Фастфуд': 'Fast Food',
   'Автомойка': 'Car Wash', 'Мини-фабрика': 'Mini Factory', 'Автосервис': 'Auto Repair', 'IT-студия': 'IT Studio', 'Ресторан': 'Restaurant',
@@ -339,3 +403,5 @@ export const EN = {
   'Нужно звание «{r}»': 'Rank "{r}" required', 'Нужно открыть ещё городов: {n}': 'Cities still to open: {n}', 'Куплено: {n}': 'Bought: {n}', 'Расширение куплено: {n}': 'Expansion bought: {n}',
   'Аренда не облагается налогом и растёт вместе с общим множителем дохода, но медленнее него (в степени 0.4). Недвижимость продаётся при IPO вместе с компанией.': 'Rent is tax-free and grows with the total income multiplier, but more slowly (to the power of 0.4). Property is sold in an IPO together with the company.',
 };
+
+export const EN = Object.assign({}, EN_BASE, EN_NEW);
