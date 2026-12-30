@@ -28,6 +28,7 @@ export function gmult(S, tn) {
   let m = 1;
   for (const u of C.UPGRADES) if (u.t === 'g' && S.ups[u.id]) m *= u.m;
   m *= 1 + S.inv * C.INVESTOR_BONUS;
+  if (S.coll && S.coll.nl) m *= C.NORTH_MULT; // «Северное сияние»: постоянный множитель, один раз
   if (S.perm) m *= 1.5;
   if (S.boost > tn) m *= 2;
   if (S.pass > tn) m *= 1.25;
@@ -66,10 +67,20 @@ export function ventureSalary(S, v) {
   const st = S.staff[v.id] || 0;
   return ventureGross(S, v) * C.STAFF_SALARY * st * salaryFactor(S);
 }
+// Торговые связи: активная линия даёт +3% к чистому доходу обычных предприятий своей отрасли.
+// Эффект работает, только если оба города открыты и есть бизнес этой отрасли с менеджером (после IPO ждёт восстановления).
+export function routeLine(S) { return S.route && S.route.id ? C.ROUTES.find((r) => r.id === S.route.id) || null : null; }
+export function routeNeeds(S, line) { // что мешает включить линию: { cities: [id], biz: bool }
+  const m = {}; const miss = [line.a, line.b].filter((c) => !S.cities[c]); if (miss.length) m.cities = miss;
+  if (!C.VENTURES.some((v) => v.cat === line.cat && (S.owned[v.id] || 0) > 0 && S.mgr[v.id])) m.biz = true;
+  return m;
+}
+export function routeActive(S) { const l = routeLine(S); return !!l && Object.keys(routeNeeds(S, l)).length === 0; }
+export function routeMult(S, v) { const l = routeLine(S); return l && l.cat === v.cat && routeActive(S) ? 1 + C.ROUTE_BONUS : 1; }
 export function ventureIncome(S, v) { // чистая прибыль бизнеса в секунду без общего множителя
   const gross = ventureGross(S, v);
   const profit = gross - ventureSalary(S, v) - gross * maintRate(S);
-  return Math.max(0, profit) * (1 - taxRate(S));
+  return Math.max(0, profit) * (1 - taxRate(S)) * routeMult(S, v);
 }
 // Филиалы: S.br[город][бизнес] = количество
 export function branchCount(S, cityId, vid) { return (S.br[cityId] && S.br[cityId][vid]) || 0; }
@@ -142,7 +153,9 @@ export function breakdown(S, tn) {
   const tax = profit * taxRate(S);
   const rent = propRentBase(S) * rentMult(S, tn);
   const premNet = premiumNetTotal(S);
-  return { gross, salaries, maint, profit, tax, rent, prem, premNet, net: profit - tax + rent, mult: g };
+  let route = 0; for (const v of C.VENTURES) { const k = routeMult(S, v); if (k > 1) route += ventureIncome(S, v) * (1 - 1 / k); }
+  route *= g; // добавка торговой связи: не облагается повторно, на зарплаты и проценты не влияет
+  return { gross, salaries, maint, profit, tax, rent, prem, premNet, route, nl: !!(S.coll && S.coll.nl), net: profit - tax + rent + route, mult: g };
 }
 
 export function clickMult(S) {

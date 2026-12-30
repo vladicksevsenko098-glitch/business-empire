@@ -1,5 +1,5 @@
 // Игровые данные. Без логики: только таблицы, чтобы баланс правился в одном месте.
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 3; // формат конверта не менялся: новые поля (north, coll, route) читаются и из старых сохранений
 export const SAVE_KEY = 'bizEmpire';
 export const OFFLINE_CAP_SEC = 8 * 3600;
 export const OFFLINE_RATE = 0.5;
@@ -378,3 +378,48 @@ export const ADMOB_REWARDED_ID = 'ca-app-pub-3817311170251286/7716219663'; // р
 // Пока true, внутри настоящего блока показываются ТЕСТОВЫЕ объявления (безопасно для вашего аккаунта AdMob). Перед публичным выпуском поставить false.
 export const ADMOB_TEST_ADS = false;
 export const ADMOB_TEST_REWARDED_ID = 'ca-app-pub-3940256099942544/5224354917'; // официальный тестовый блок Google
+
+// ---- Северное сияние (1.8): личный сезон «Порт» ----
+export const NORTH = {
+  id: 'nl-2026', days: 21, goal: 40, districts: 3,
+  // Окно допуска к старту (UTC). Релиз: 42 дня с фактического запуска обновления; впишите дату запуска перед публикацией.
+  openFrom: Date.UTC(2027, 0, 1), openDays: 42,
+  testOpen: true,       // QA-сборка: старт открыт всегда. В релизной сборке поставить false
+  qaAds: true,          // QA-сборка: кнопка рекламы видна и при тестовых объявлениях. В релизе false
+  freeTrips: 3, clicksForTrip: 10, actionsForTrip: 25,
+  tokenSteps: [3, 6, 10, 14],
+  dayTokenMax: 14,
+};
+export const NORTH_MULT = 1.03;     // постоянный множитель дохода за восстановленный порт
+export const NORTH_DIA_STEP = 1;    // алмазов за каждые 10 очков района
+export const NORTH_DIA_FINAL = 6;
+export const NORTH_CONTRACTS = [
+  { id: 'piers', tokens: 3 }, { id: 'ice', tokens: 2 }, { id: 'watch', tokens: 2 }, { id: 'dock', tokens: 2 },
+  { id: 'fair', tokens: 2 }, { id: 'mile', tokens: 2 }, { id: 'exped', tokens: 2 },
+];
+export const NORTH_DECOR = [ // порог жетонов → украшение порта (тратить ничего не нужно)
+  { id: 'flag', at: 3 }, { id: 'garland', at: 6 }, { id: 'fountain', at: 10 }, { id: 'airship', at: 14 },
+];
+// Торговые связи: линия включает бонус категории первого города к чистому доходу обычных предприятий
+export const ROUTE_BONUS = 0.03;
+export const ROUTE_SWITCH_MS = 30 * 60e3;
+export const ROUTES = [
+  { id: 'kra-ber', a: 'kra', b: 'ber', cat: 'food' },
+  { id: 'ber-lon', a: 'ber', b: 'lon', cat: 'industry' },
+  { id: 'lon-dub', a: 'lon', b: 'dub', cat: 'finance' },
+  { id: 'dub-tok', a: 'dub', b: 'tok', cat: 'retail' },
+  { id: 'tok-kra', a: 'tok', b: 'kra', cat: 'tech' },
+];
+// Языки: единый реестр. code — то, что хранится в сохранении.
+export const LANGS = [
+  { code: 'ru', name: 'Русский', event: 'Северное сияние' },
+  { code: 'en', name: 'English', event: 'Northern Lights' },
+  { code: 'pl', name: 'Polski', event: 'Zorza polarna' },
+  { code: 'uk', name: 'Українська', event: 'Північне сяйво' },
+  { code: 'de', name: 'Deutsch', event: 'Nordlicht' },
+  { code: 'es', name: 'Español', event: 'Aurora boreal' },
+  { code: 'pt-BR', name: 'Português (Brasil)', event: 'Aurora boreal' },
+  { code: 'fr', name: 'Français', event: 'Aurores boréales' },
+  { code: 'tr', name: 'Türkçe', event: 'Kuzey Işıkları' },
+  { code: 'it', name: 'Italiano', event: 'Aurora boreale' },
+];
